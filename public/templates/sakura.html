@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__NAME__ - __TITLE__</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Serif SC','Georgia',serif;background:linear-gradient(160deg,#1f0d18,#150a12);color:#f2e4ec;min-height:100vh}
+.bg-glow{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 30% 20%,rgba(255,130,170,0.06) 0%,transparent 50%),radial-gradient(ellipse at 70% 80%,rgba(255,80,140,0.04) 0%,transparent 50%)}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:60px 24px}
+.hero{text-align:center;padding:40px 0 30px;border-bottom:1px solid rgba(255,130,170,0.15);margin-bottom:36px}
+.avatar{width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,__COLOR1__30,__COLOR2__30);border:2px solid __COLOR1__;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:2rem;color:__COLOR1__}
+.name{font-size:2.2rem;font-weight:700;color:__COLOR1__;margin-bottom:4px}
+.subtitle{font-size:1rem;color:#c4a0b4;font-weight:400;margin-bottom:16px}
+.info-row{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;font-size:.85rem;color:#c4a0b4;opacity:.7}
+.section{margin-bottom:28px}
+.section-title{font-size:.78rem;color:__COLOR1__;text-transform:uppercase;letter-spacing:.2em;margin-bottom:14px;font-weight:600}
+.section-title::after{content:'';display:block;width:40px;height:1px;background:__COLOR1__;margin-top:8px;opacity:.5}
+.bio{font-size:.93rem;line-height:2;opacity:.82;font-weight:400}
+.skills-wrap{display:flex;flex-wrap:wrap;gap:10px}
+.skill-chip{padding:6px 16px;border-radius:20px;font-size:.84rem;background:rgba(255,130,170,0.08);border:1px solid rgba(255,130,170,0.2);color:__COLOR1__;font-weight:500}
+.proj{padding:18px 0;border-bottom:1px solid rgba(255,130,170,0.08)}
+.proj:last-child{border-bottom:none}
+.proj-name{font-size:1rem;font-weight:600;color:__COLOR1__;margin-bottom:5px}
+.proj-desc{font-size:.88rem;opacity:.7;line-height:1.8}
+.edu-line{font-size:.9rem;opacity:.75;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="wrap">
+  <div class="hero"><div class="avatar">__INIT__</div><div class="name">__NAME__</div><div class="subtitle">__TITLE__</div><div class="info-row"><span>__PHONE__</span><span>__EMAIL__</span><span>__EDU__</span></div></div>
+  <div class="section"><div class="section-title">关于我</div><div class="bio">__BIO__</div></div>
+  <div class="section"><div class="section-title">专业技能</div><div class="skills-wrap">__SKILLS__</div></div>
+  <div class="section"><div class="section-title">项目经历</div>__PROJECTS__</div>
+  <div class="section"><div class="section-title">教育背景</div><div class="edu-line">__EDU__</div></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__NAME__ - __TITLE__</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:__COLOR1__;--secondary:__COLOR2__;--bg:__BG__;--text:__TEXT__;--glass:__GLASS__;--gborder:__GBORDER__}
+body{font-family:'Fira Code','PingFang SC',monospace;background:var(--bg);color:var(--text);min-height:100vh}
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background-image:linear-gradient(rgba(0,243,255,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,243,255,0.06) 1px,transparent 1px);background-size:30px 30px;z-index:0;pointer-events:none}
+.scanline{position:fixed;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,var(--primary),transparent);animation:scan 4s linear infinite;opacity:.5;z-index:9999}
+@keyframes scan{0%{top:-3px}100%{top:100%}}
+.wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:40px 20px}
+.hero{border:1px solid var(--primary);padding:50px 40px;text-align:center;background:var(--glass);backdrop-filter:blur(10px);box-shadow:0 0 30px rgba(0,243,255,0.15);position:relative;margin-bottom:24px}
+.hero::before,.hero::after{content:'';position:absolute;width:20px;height:20px}
+.hero::before{top:-1px;left:-1px;border-top:2px solid var(--primary);border-left:2px solid var(--primary)}
+.hero::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--primary);border-right:2px solid var(--primary)}
+.name{font-size:2.4rem;color:var(--primary);text-shadow:0 0 20px var(--primary);letter-spacing:.1em;margin-bottom:6px}
+.title-tag{font-size:1rem;color:var(--secondary);text-shadow:0 0 10px rgba(168,85,247,0.3);letter-spacing:.15em;margin-bottom:16px}
+.contact-row{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:.82rem;opacity:.65}
+.card{border:1px solid var(--gborder);padding:24px 28px;margin-bottom:16px;background:var(--glass);backdrop-filter:blur(8px);box-shadow:var(--shadow)}
+.card-h{font-size:.85rem;color:var(--primary);text-shadow:0 0 6px var(--primary);letter-spacing:.2em;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--gborder)}
+.bio{font-size:.9rem;line-height:1.9;opacity:.8;font-style:italic}
+.skills{display:flex;flex-wrap:wrap;gap:8px}
+.badge{padding:5px 14px;border:1px solid var(--gborder);color:var(--primary);font-size:.82rem;letter-spacing:.04em}
+.proj{padding:14px 0;border-bottom:1px solid rgba(0,243,255,0.06)}
+.proj:last-child{border-bottom:none}
+.proj-name{font-size:.95rem;color:var(--primary);margin-bottom:4px}
+.proj-desc{font-size:.84rem;opacity:.7;line-height:1.7}
+.edu{font-size:.88rem;opacity:.75;line-height:1.8;border-left:2px solid var(--primary);padding-left:14px}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="wrap">
+  <div class="hero"><div class="name">__NAME__</div><div class="title-tag">// __TITLE__</div><div class="contact-row"><span>__PHONE__</span><span>__EMAIL__</span><span>__EDU__</span></div></div>
+  <div class="card"><div class="card-h">&#9002; ABOUT_ME</div><div class="bio">__BIO__</div></div>
+  <div class="card"><div class="card-h">&#9002; SKILLS</div><div class="skills">__SKILLS__</div></div>
+  <div class="card"><div class="card-h">&#9002; PROJECTS</div>__PROJECTS__</div>
+  <div class="card"><div class="card-h">&#9002; EDUCATION</div><div class="edu">__EDU__</div></div>
+</div>
+</body>
+</html>

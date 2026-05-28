@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__NAME__ - __TITLE__</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter','PingFang SC',sans-serif;background:linear-gradient(180deg,#060d1a 0%,#0d1a30 50%,#061020 100%);color:#d8e8f8;min-height:100vh}
+.wrap{max-width:800px;margin:0 auto;padding:50px 24px}
+.header{padding:50px 0 35px;border-bottom:1px solid rgba(77,166,255,0.12);margin-bottom:36px}
+.name{font-size:2.5rem;font-weight:700;color:__COLOR1__;margin-bottom:6px;letter-spacing:-.02em}
+.role{font-size:1.1rem;opacity:.6;font-weight:400;margin-bottom:22px}
+.meta{display:flex;gap:24px;flex-wrap:wrap;font-size:.86rem;opacity:.55}
+.card{background:rgba(12,24,48,0.5);border:1px solid rgba(77,166,255,0.12);border-radius:14px;padding:28px;margin-bottom:18px;backdrop-filter:blur(12px)}
+.card-hdr{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.card-icon{width:32px;height:32px;border-radius:8px;background:rgba(77,166,255,0.1);display:flex;align-items:center;justify-content:center;color:__COLOR1__;font-size:.85rem}
+.card-title{font-size:.82rem;font-weight:600;color:__COLOR1__;text-transform:uppercase;letter-spacing:.1em}
+.bio{font-size:.93rem;line-height:1.9;opacity:.78}
+.skills{display:flex;flex-wrap:wrap;gap:10px}
+.tag{padding:5px 14px;border-radius:8px;font-size:.82rem;font-weight:500;background:rgba(77,166,255,0.08);border:1px solid rgba(77,166,255,0.15);color:__COLOR1__}
+.proj{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid rgba(77,166,255,0.06)}
+.proj:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.proj-name{font-size:.97rem;font-weight:600;color:__COLOR1__;margin-bottom:4px}
+.proj-desc{font-size:.87rem;opacity:.65;line-height:1.75}
+.edu{font-size:.9rem;opacity:.7;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header"><div class="name">__NAME__</div><div class="role">__TITLE__</div><div class="meta"><span>__PHONE__</span><span>__EMAIL__</span><span>__EDU__</span></div></div>
+  <div class="card"><div class="card-hdr"><div class="card-icon">About</div><div class="card-title">About</div></div><div class="bio">__BIO__</div></div>
+  <div class="card"><div class="card-hdr"><div class="card-icon">Skills</div><div class="card-title">Skills</div></div><div class="skills">__SKILLS__</div></div>
+  <div class="card"><div class="card-hdr"><div class="card-icon">Projects</div><div class="card-title">Projects</div></div>__PROJECTS__
+  <div class="card"><div class="card-hdr"><div class="card-icon">Edu</div><div class="card-title">Education</div></div><div class="edu">__EDU__</div></div>
+</div>
+</body>
+</html>

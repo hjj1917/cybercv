@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__NAME__ - __TITLE__</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Serif SC',sans-serif;background:__BG__;color:__TEXT__;min-height:100vh;background-image:radial-gradient(ellipse at 80% 20%,rgba(108,212,148,0.04) 0%,transparent 50%),radial-gradient(ellipse at 20% 80%,rgba(30,100,50,0.06) 0%,transparent 50%)}
+.wrap{max-width:760px;margin:0 auto;padding:50px 24px}
+.header{padding:40px 0 30px;text-align:center}
+.name{font-size:2.3rem;font-weight:700;color:__COLOR1__;margin-bottom:4px}
+.role{font-size:1.05rem;opacity:.6;margin-bottom:20px}
+.meta{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;font-size:.85rem;opacity:.55}
+.card{background:__GLASS__;border:1px solid __GBORDER__;border-radius:14px;padding:26px 28px;margin-bottom:20px;box-shadow:__SHADOW__}
+.card-label{font-size:.75rem;font-weight:600;color:__COLOR1__;text-transform:uppercase;letter-spacing:.15em;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card-label::before{content:'';width:8px;height:8px;border-radius:50%;background:__COLOR1__;opacity:.6}
+.bio{font-size:.93rem;line-height:2;opacity:.82}
+.skills{display:flex;flex-wrap:wrap;gap:10px}
+.chip{padding:6px 16px;border-radius:20px;font-size:.83rem;background:__BADGE_BG__;border:1px solid __BADGE_BORDER__;color:__COLOR1__;font-weight:500}
+.proj{padding:14px 0;border-bottom:1px solid __GBORDER__}
+.proj:last-child{border-bottom:none}
+.proj-name{font-size:.98rem;font-weight:600;color:__COLOR1__;margin-bottom:4px}
+.proj-desc{font-size:.87rem;opacity:.68;line-height:1.8}
+.edu{font-size:.9rem;opacity:.72;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header"><div class="name">__NAME__</div><div class="role">__TITLE__</div><div class="meta"><span>__PHONE__</span><span>__EMAIL__</span><span>__EDU__</span></div></div>
+  <div class="card"><div class="card-label">关于我</div><div class="bio">__BIO__</div></div>
+  <div class="card"><div class="card-label">专业技能</div><div class="skills">__SKILLS__</div></div>
+  <div class="card"><div class="card-label">项目经历</div>__PROJECTS__</div>
+  <div class="card"><div class="card-label">教育背景</div><div class="edu">__EDU__</div></div>
+</div>
+</body>
+</html>

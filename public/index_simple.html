@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberCV - 简历生成器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            dark: '#050a15',
+                            neon: '#00f3ff',
+                            pink: '#ff00ea'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #02050a;
+            --bg-secondary: #050a15;
+            --accent-color: #00f3ff;
+            --accent-pink: #ff00ea;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --border-color: rgba(0, 243, 255, 0.3);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            background-image: 
+                linear-gradient(var(--border-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+            background-size: 30px 30px;
+            min-height: 100vh;
+        }
+
+        .cyber-panel {
+            background: rgba(5, 10, 21, 0.9);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .cyber-button {
+            background: rgba(0, 243, 255, 0.1);
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .cyber-button:hover {
+            background: rgba(0, 243, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .cyber-input {
+            background: rgba(0, 243, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            width: 100%;
+        }
+
+        .cyber-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+        }
+
+        .upload-area {
+            border: 2px dashed var(--border-color);
+            padding: 4rem 2rem;
+            border-radius: 1rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: var(--accent-color);
+            background: rgba(0, 243, 255, 0.05);
+        }
+
+        #loading, #edit-data-section, #preview-section {
+            display: none;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: rgba(5, 10, 21, 0.95);
+            border: 1px solid var(--accent-color);
+            padding: 1rem 2rem;
+            border-radius: 0.5rem;
+            color: var(--accent-color);
+            transform: translateX(100%);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body class="p-8">
+    
+    <!-- Header -->
+    <header class="max-w-6xl mx-auto mb-10 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-microchip text-3xl" style="color: var(--accent-color)"></i>
+            <div>
+                <h1 class="text-3xl font-bold" style="color: var(--accent-color)">CyberCV<span style="color: var(--accent-pink)">.Builder</span></h1>
+                <p class="text-xs" style="color: var(--text-secondary)">简历转作品集生成器</p>
+            </div>
+        </div>
+        <div style="color: var(--accent-color)">
+            <p class="text-sm">状态: <span style="color: #00ff66">在线</span></p>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto">
+        
+        <!-- Upload Section -->
+        <section id="upload-section" class="cyber-panel p-8 text-center">
+            <div id="drop-zone" class="upload-area">
+                <i class="fa-solid fa-cloud-arrow-up text-6xl mb-6" style="color: var(--accent-color)"></i>
+                <h2 class="text-2xl font-bold mb-4">拖拽简历文件至此区域</h2>
+                <p class="mb-8" style="color: var(--text-secondary)">支持 PDF / DOCX / TXT 格式</p>
+                
+                <input type="file" id="file-input" class="hidden" accept=".pdf,.docx,.txt">
+                
+                <button id="select-file-btn" class="cyber-button">
+                    <i class="fa-solid fa-folder-open mr-2"></i>
+                    选择文件
+                </button>
+                
+                <div class="grid grid-cols-3 gap-6 max-w-md mx-auto mt-12">
+                    <div class="text-center">
+                        <i class="fa-solid fa-file-pdf text-3xl text-red-500 mb-2"></i>
+                        <p class="text-sm">PDF</p>
+                    </div>
+                    <div class="text-center">
+                        <i class="fa-solid fa-file-word text-3xl text-blue-500 mb-2"></i>
+                        <p class="text-sm">DOCX</p>
+                    </div>
+                    <div class="text-center">
+                        <i class="fa-solid fa-file-lines text-3xl text-gray-400 mb-2"></i>
+                        <p class="text-sm">TXT</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loading Section -->
+        <section id="loading" class="text-center py-20">
+            <div class="inline-block animate-spin rounded-full h-16 w-16 border-4 border-t-transparent" style="border-color: var(--accent-color); border-top-color: transparent;"></div>
+            <p class="mt-6 text-lg animate-pulse" style="color: var(--accent-color)">正在解析文件...</p>
+        </section>
+
+        <!-- Edit Section -->
+        <section id="edit-data-section" class="cyber-panel p-8">
+            <h3 class="section-title">
+                <i class="fa-solid fa-database mr-2"></i>
+                解析结果 - 请核对信息
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink)">
+                        <i class="fa-solid fa-user mr-2"></i>姓名
+                    </label>
+                    <input type="text" id="inp-name" class="cyber-input" placeholder="请输入姓名">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink)">
+                        <i class="fa-solid fa-briefcase mr-2"></i>职位
+                    </label>
+                    <input type="text" id="inp-title" class="cyber-input" placeholder="请输入职位">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink)">
+                        <i class="fa-solid fa-phone mr-2"></i>电话
+                    </label>
+                    <input type="text" id="inp-phone" class="cyber-input" placeholder="请输入电话">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink)">
+                        <i class="fa-solid fa-envelope mr-2"></i>邮箱
+                    </label>
+                    <input type="text" id="inp-email" class="cyber-input" placeholder="请输入邮箱">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink)">
+                        <i class="fa-solid fa-quote-left mr-2"></i>简介
+                    </label>
+                    <textarea id="inp-bio" class="cyber-input h-24 resize-none" placeholder="请输入简介"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink)">
+                        <i class="fa-solid fa-code mr-2"></i>技能（逗号分隔）
+                    </label>
+                    <textarea id="inp-skills" class="cyber-input h-24 resize-none" placeholder="例如: JavaScript, HTML, CSS"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink)">
+                        <i class="fa-solid fa-project-diagram mr-2"></i>项目经历（每行一个）
+                    </label>
+                    <textarea id="inp-projects" class="cyber-input h-24 resize-none" placeholder="请输入项目经历"></textarea>
+                </div>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mt-8 pt-6 border-t" style="border-color: var(--border-color)">
+                <div class="flex items-center gap-3">
+                    <label class="text-sm font-bold" style="color: var(--accent-pink)">
+                        <i class="fa-solid fa-robot mr-2"></i>AI引擎
+                    </label>
+                    <select id="ai-provider-select" class="cyber-input min-w-[180px]">
+                        <option value="">无可用AI引擎</option>
+                    </select>
+                </div>
+                <div class="flex gap-4">
+                    <button id="reset-btn" class="cyber-button">
+                        <i class="fa-solid fa-upload mr-2"></i>
+                        重新上传
+                    </button>
+                    <button id="generate-btn" class="cyber-button" style="background: rgba(255, 0, 234, 0.1); border-color: var(--accent-pink); color: var(--accent-pink);">
+                        <i class="fa-solid fa-magic mr-2"></i>
+                        生成网站
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Preview Section -->
+        <section id="preview-section" class="cyber-panel p-6">
+            <div class="flex justify-between items-center mb-6 pb-4 border-b" style="border-color: var(--border-color)">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-eye text-2xl" style="color: var(--accent-color)"></i>
+                    <div>
+                        <h3 class="text-lg font-bold" style="color: var(--accent-color)">预览模式</h3>
+                        <p class="text-xs" style="color: var(--text-secondary)">实时预览您的作品集网站</p>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <button id="copy-btn" class="cyber-button">
+                        <i class="fa-solid fa-copy mr-2"></i>
+                        复制代码
+                    </button>
+                    <button id="download-btn" class="cyber-button" style="background: rgba(255, 0, 234, 0.1); border-color: var(--accent-pink); color: var(--accent-pink);">
+                        <i class="fa-solid fa-download mr-2"></i>
+                        下载 HTML
+                    </button>
+                </div>
+            </div>
+            <div class="w-full h-[600px] border rounded-lg overflow-hidden" style="border-color: var(--border-color)">
+                <iframe id="preview-frame" class="w-full h-full bg-black border-none"></iframe>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">
+        <span id="toast-msg"></span>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        let finalHtmlCode = '';
+        let apiBaseUrl = '';
+
+        function detectApiEnvironment() {
+            if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                apiBaseUrl = '/api';
+            } else {
+                apiBaseUrl = '/.netlify/functions/api';
+            }
+            console.log('API环境:', apiBaseUrl);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function switchView(viewName) {
+            document.getElementById('upload-section').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('edit-data-section').style.display = 'none';
+            document.getElementById('preview-section').style.display = 'none';
+            
+            if (viewName === 'upload') {
+                document.getElementById('upload-section').style.display = 'block';
+            } else if (viewName === 'loading') {
+                document.getElementById('loading').style.display = 'block';
+            } else if (viewName === 'edit') {
+                document.getElementById('edit-data-section').style.display = 'block';
+            } else if (viewName === 'preview') {
+                document.getElementById('preview-section').style.display = 'block';
+            }
+            
+            console.log('切换到:', viewName);
+        }
+
+        async function loadAvailableProviders() {
+            const select = document.getElementById('ai-provider-select');
+            if (!select) return;
+            
+            try {
+                const response = await fetch(apiBaseUrl + '/providers');
+                const data = await response.json();
+                const providers = data.providers || {};
+                
+                select.innerHTML = '';
+                const providerKeys = Object.keys(providers);
+                
+                if (providerKeys.length === 0) {
+                    select.innerHTML = '<option value="">无可用AI引擎</option>';
+                } else {
+                    providerKeys.forEach(key => {
+                        const option = document.createElement('option');
+                        option.value = key;
+                        option.textContent = providers[key];
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                select.innerHTML = '<option value="">无可用AI引擎</option>';
+            }
+        }
+
+        async function readPdf(file) {
+            const buffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({data: buffer}).promise;
+            let text = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const content = await page.getTextContent();
+                text += content.items.map(item => item.str).join(' ') + '\n';
+            }
+            return text;
+        }
+
+        async function readDocx(file) {
+            const buffer = await file.arrayBuffer();
+            const res = await mammoth.extractRawText({arrayBuffer: buffer});
+            return res.value;
+        }
+
+        function extractResumeData(text) {
+            const data = {
+                name: 'Developer',
+                title: 'Engineer',
+                phone: '',
+                email: '',
+                bio: '专业技能扎实，具有丰富的项目经验。',
+                skills: 'JavaScript, HTML, CSS',
+                projects: '项目一\n项目二'
+            };
+
+            const emailMatch = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+            if (emailMatch) data.email = emailMatch[0];
+
+            const phoneMatch = text.match(/1[3-9]\d{9}/);
+            if (phoneMatch) data.phone = phoneMatch[0];
+
+            const nameLines = text.split('\n').filter(line => line.trim().length > 0);
+            if (nameLines.length > 0) {
+                data.name = nameLines[0].trim();
+                if (nameLines.length > 1) data.title = nameLines[1].trim();
+            }
+
+            return data;
+        }
+
+        function generateSite() {
+            const name = document.getElementById('inp-name').value || 'Developer';
+            const title = document.getElementById('inp-title').value || 'Engineer';
+            const phone = document.getElementById('inp-phone').value || '';
+            const email = document.getElementById('inp-email').value || '';
+            const bio = document.getElementById('inp-bio').value || '专业技能扎实，具有丰富的项目经验。';
+            const skills = (document.getElementById('inp-skills').value || 'JavaScript, HTML, CSS').split(/[,，\n]/).filter(s => s.trim());
+            const projects = (document.getElementById('inp-projects').value || '项目一\n项目二').split('\n').filter(line => line.trim());
+            
+            const skillsHtml = skills.map(s => `<span style="display:inline-block;background:rgba(0,243,255,0.1);border:1px solid rgba(0,243,255,0.3);padding:0.3rem 0.8rem;border-radius:1rem;margin:0.2rem;font-size:0.9rem;color:#00f3ff;">${s.trim()}</span>`).join('');
+            
+            const projectsHtml = projects.map((project, index) => `
+                <div style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:0.5rem;padding:1.5rem;margin-bottom:1rem;">
+                    <h3 style="font-size:1.2rem;font-weight:bold;margin-bottom:0.5rem;">项目 ${index + 1}</h3>
+                    <p style="color:#a0a0a0;">${project.trim()}</p>
+                </div>
+            `).join('');
+            
+            const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${name} - 个人作品集</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family: 'Inter', sans-serif; background:#0a0a12; color:#e0e0e0; line-height:1.6; }
+        nav { background:rgba(255,255,255,0.1); padding:1rem 2rem; border-bottom:1px solid rgba(255,255,255,0.2); }
+        .container { max-width:1200px; margin:0 auto; padding:2rem; }
+        .hero { text-align:center; padding:4rem 2rem; }
+        h1 { font-size:3rem; background:linear-gradient(90deg,#00f3ff,#a855f7); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:1rem; }
+        .subtitle { font-size:1.5rem; color:#00f3ff; margin-bottom:1rem; }
+        .bio { max-width:600px; margin:0 auto 2rem; color:#a0a0a0; }
+        .section { padding:3rem 2rem; max-width:1200px; margin:0 auto; }
+        h2 { font-size:2rem; text-align:center; margin-bottom:2rem; background:linear-gradient(90deg,#00f3ff,#a855f7); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        footer { text-align:center; padding:2rem; background:rgba(0,0,0,0.5); margin-top:4rem; border-top:1px solid rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body>
+    <nav><div style="max-width:1200px;margin:0 auto;"><strong style="font-size:1.5rem;background:linear-gradient(90deg,#00f3ff,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">${name}.Portfolio</strong></div></nav>
+    <div class="hero">
+        <h1>${name}</h1>
+        <p class="subtitle">${title}</p>
+        <p class="bio">${bio}</p>
+        <div style="margin:2rem 0;">${skillsHtml}</div>
+    </div>
+    <div class="section">
+        <h2>项目经历</h2>
+        ${projectsHtml || '<p style="text-align:center;color:#a0a0a0;">暂无项目经历</p>'}
+    </div>
+    <footer><p>© 2026 ${name}. All rights reserved.</p></footer>
+</body>
+</html>`;
+            
+            finalHtmlCode = html;
+            document.getElementById('preview-frame').srcdoc = html;
+            switchView('preview');
+            showToast('网站生成成功！');
+        }
+
+        function copyCode() {
+            if (!finalHtmlCode) {
+                showToast('请先生成网站');
+                return;
+            }
+            navigator.clipboard.writeText(finalHtmlCode).then(() => {
+                showToast('代码已复制到剪贴板');
+            }).catch(() => {
+                const el = document.createElement('textarea');
+                el.value = finalHtmlCode;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                showToast('代码已复制到剪贴板');
+            });
+        }
+
+        function downloadFile() {
+            if (!finalHtmlCode) {
+                showToast('请先生成网站');
+                return;
+            }
+            const blob = new Blob([finalHtmlCode], {type: 'text/html'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'portfolio.html';
+            a.click();
+            showToast('文件下载中...');
+        }
+
+        // 初始化
+        window.onload = function() {
+            console.log('CyberCV 加载中...');
+            detectApiEnvironment();
+            loadAvailableProviders();
+            switchView('upload');
+            
+            // 文件选择按钮
+            document.getElementById('select-file-btn').onclick = function() {
+                console.log('点击: 选择文件');
+                document.getElementById('file-input').click();
+            };
+            
+            // 文件输入变化
+            document.getElementById('file-input').onchange = async function(e) {
+                if (!e.target.files.length) return;
+                const file = e.target.files[0];
+                switchView('loading');
+                
+                try {
+                    let text = '';
+                    const ext = file.name.split('.').pop().toLowerCase();
+                    
+                    if (ext === 'txt') {
+                        text = await file.text();
+                    } else if (ext === 'pdf') {
+                        text = await readPdf(file);
+                    } else if (ext === 'docx') {
+                        text = await readDocx(file);
+                    }
+                    
+                    const data = extractResumeData(text);
+                    
+                    document.getElementById('inp-name').value = data.name;
+                    document.getElementById('inp-title').value = data.title;
+                    document.getElementById('inp-phone').value = data.phone;
+                    document.getElementById('inp-email').value = data.email;
+                    document.getElementById('inp-bio').value = data.bio;
+                    document.getElementById('inp-skills').value = data.skills;
+                    document.getElementById('inp-projects').value = data.projects;
+                    
+                    showToast('文件解析成功');
+                    setTimeout(() => switchView('edit'), 500);
+                } catch (err) {
+                    console.error('解析失败', err);
+                    showToast('解析失败，请重试');
+                    switchView('upload');
+                }
+            };
+            
+            // 拖拽上传
+            const dropZone = document.getElementById('drop-zone');
+            dropZone.ondragover = function(e) {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            };
+            dropZone.ondragleave = function() {
+                dropZone.classList.remove('dragover');
+            };
+            dropZone.ondrop = function(e) {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) {
+                    document.getElementById('file-input').files = e.dataTransfer.files;
+                    document.getElementById('file-input').dispatchEvent(new Event('change'));
+                }
+            };
+            
+            // 重新上传按钮
+            document.getElementById('reset-btn').onclick = function() {
+                console.log('点击: 重新上传');
+                document.getElementById('file-input').value = '';
+                switchView('upload');
+                showToast('已返回上传页面');
+            };
+            
+            // 生成网站按钮
+            document.getElementById('generate-btn').onclick = function() {
+                console.log('点击: 生成网站');
+                const selectedProvider = document.getElementById('ai-provider-select').value;
+                if (selectedProvider && selectedProvider !== '') {
+                    showToast('AI优化功能需要配置API密钥');
+                }
+                generateSite();
+            };
+            
+            // 复制代码按钮
+            document.getElementById('copy-btn').onclick = function() {
+                console.log('点击: 复制代码');
+                copyCode();
+            };
+            
+            // 下载HTML按钮
+            document.getElementById('download-btn').onclick = function() {
+                console.log('点击: 下载HTML');
+                downloadFile();
+            };
+            
+            console.log('✅ CyberCV 初始化完成');
+        };
+    </script>
+</body>
+</html>

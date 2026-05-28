@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberCV - 极客智能简历生成器</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            dark: '#050a15',
+                            darker: '#02050a',
+                            neon: '#00f3ff',
+                            pink: '#ff00ea',
+                            green: '#00ff66'
+                        }
+                    },
+                    fontFamily: {
+                        mono: ['"Fira Code"', '"Courier New"', 'monospace'],
+                        sans: ['"Inter"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <!-- Mammoth.js for DOCX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
+
+    <style>
+        /* 主题变量 */
+        :root {
+            --bg-primary: #02050a;
+            --bg-secondary: #050a15;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --border-color: rgba(0, 243, 255, 0.3);
+            --accent-color: #00f3ff;
+            --accent-pink: #ff00ea;
+            --shadow-color: rgba(0, 243, 255, 0.1);
+            --grid-color: var(--border-color);
+            --panel-bg: rgba(5, 10, 21, 0.8);
+            --font-family: 'Fira Code', monospace;
+            --panel-radius: 0px;
+            --button-radius: 0px;
+            --input-radius: 0px;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            background-image:
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 30px 30px;
+            overflow-x: hidden;
+            transition: all 0.4s ease;
+        }
+
+        /* ===== 面板 ===== */
+        .cyber-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 0 15px var(--shadow-color);
+            border-radius: var(--panel-radius);
+            position: relative;
+            transition: all 0.4s ease;
+        }
+        .cyber-panel::before, .cyber-panel::after {
+            content: ''; position: absolute;
+            width: 12px; height: 12px;
+            transition: border-color 0.3s;
+        }
+        .cyber-panel::before {
+            top: -1px; left: -1px;
+            border-top: 2px solid var(--accent-color); border-left: 2px solid var(--accent-color);
+        }
+        .cyber-panel::after {
+            bottom: -1px; right: -1px;
+            border-bottom: 2px solid var(--accent-color); border-right: 2px solid var(--accent-color);
+        }
+
+        /* ===== 按钮 ===== */
+        .cyber-button {
+            background: transparent;
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+            border-radius: var(--button-radius);
+            text-shadow: 0 0 5px var(--accent-color);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .cyber-button:hover {
+            background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+            box-shadow: 0 0 15px var(--shadow-color);
+            transform: translateY(-2px);
+        }
+
+        /* ===== 输入框 ===== */
+        .cyber-input {
+            background: color-mix(in srgb, var(--accent-color) 5%, var(--bg-secondary));
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: var(--input-radius);
+            transition: all 0.3s;
+        }
+        .cyber-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 10px var(--shadow-color);
+        }
+
+        /* ===== 公共装饰 ===== */
+        .scan-line {
+            position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
+            animation: scan 3s linear infinite; opacity: 0.4; pointer-events: none;
+        }
+        @keyframes scan { 0% { top: -2px; } 100% { top: 100%; } }
+        .upload-area { border: 2px dashed var(--border-color); transition: all 0.3s; }
+        .upload-area.dragover, .upload-area:hover { border-color: var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, transparent); }
+        .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--bg-secondary); border: 1px solid var(--accent-color); padding: 1rem 2rem; border-radius: var(--panel-radius); opacity: 0; transform: translateY(20px); transition: all 0.3s; z-index: 1000; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .nav-container { max-width: 1200px; margin: 0 auto; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 1.5rem; font-weight: bold; color: var(--accent-color); text-shadow: 0 0 10px var(--accent-color); transition: all 0.3s; }
+        .loading-spinner { width: 40px; height: 40px; border: 3px solid var(--border-color); border-top-color: var(--accent-color); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-color); }
+
+        /* ===========================================
+           各主题定义
+           =========================================== */
+
+        /* 樱花 - 柔和浪漫 */
+        [data-theme="sakura"] {
+            --bg-primary: #1f0d18;
+            --bg-secondary: #2d1424;
+            --text-primary: #f2e4ec;
+            --text-secondary: #c4a0b4;
+            --border-color: rgba(255, 130, 170, 0.25);
+            --accent-color: #ff82aa;
+            --accent-pink: #ffb0cc;
+            --accent-green: #ffa0c0;
+            --shadow-color: rgba(255, 130, 170, 0.1);
+            --grid-color: transparent;
+            --panel-bg: rgba(45, 20, 36, 0.6);
+            --font-family: 'Georgia', 'Noto Serif SC', 'Songti SC', serif;
+            --panel-radius: 20px;
+            --button-radius: 25px;
+            --input-radius: 12px;
+        }
+        [data-theme="sakura"] .logo { color: #ffb0cc; text-shadow: 0 0 15px rgba(255,130,170,0.4); }
+        [data-theme="sakura"] .cyber-panel::before,
+        [data-theme="sakura"] .cyber-panel::after { display: none; }
+        [data-theme="sakura"] .scan-line { display: none; }
+        [data-theme="sakura"] .loading-spinner { border-top-color: #ff82aa; border-color: rgba(255,130,170,0.15); }
+        [data-theme="sakura"] .cyber-input { background: rgba(255,130,170,0.06); }
+        [data-theme="sakura"] .cyber-input:focus { box-shadow: 0 0 0 3px rgba(255,130,170,0.15); }
+
+        /* 森林 - 自然有机 */
+        [data-theme="forest"] {
+            --bg-primary: #0a140c;
+            --bg-secondary: #0f1f12;
+            --text-primary: #d8f0e0;
+            --text-secondary: #88b898;
+            --border-color: rgba(120, 200, 140, 0.2);
+            --accent-color: #6cd494;
+            --accent-pink: #a0f0c0;
+            --accent-green: #4ab878;
+            --shadow-color: rgba(120, 200, 140, 0.08);
+            --grid-color: transparent;
+            --panel-bg: rgba(15, 31, 18, 0.7);
+            --font-family: 'Georgia', 'Noto Serif SC', 'Songti SC', serif;
+            --panel-radius: 16px;
+            --button-radius: 12px;
+            --input-radius: 10px;
+        }
+        [data-theme="forest"] .logo { color: #80e8a0; text-shadow: 0 0 12px rgba(108,212,148,0.3); }
+        [data-theme="forest"] .cyber-panel::before,
+        [data-theme="forest"] .cyber-panel::after { display: none; }
+        [data-theme="forest"] .scan-line { display: none; }
+        [data-theme="forest"] .loading-spinner { border-top-color: #6cd494; border-color: rgba(120,200,140,0.12); }
+        [data-theme="forest"] .cyber-input { background: rgba(120,200,140,0.06); }
+        [data-theme="forest"] .cyber-input:focus { box-shadow: 0 0 0 3px rgba(108,212,148,0.12); }
+
+        /* 海洋 - 深邃通透 */
+        [data-theme="ocean"] {
+            --bg-primary: #060d1a;
+            --bg-secondary: #0c1830;
+            --text-primary: #d8e8f8;
+            --text-secondary: #88a4c8;
+            --border-color: rgba(80, 150, 255, 0.2);
+            --accent-color: #4da6ff;
+            --accent-pink: #80bfff;
+            --accent-green: #3890e8;
+            --shadow-color: rgba(80, 150, 255, 0.1);
+            --grid-color: rgba(60, 120, 200, 0.03);
+            --panel-bg: rgba(12, 24, 48, 0.65);
+            --font-family: 'Segoe UI', 'PingFang SC', -apple-system, sans-serif;
+            --panel-radius: 16px;
+            --button-radius: 10px;
+            --input-radius: 10px;
+        }
+        [data-theme="ocean"] .logo { color: #5cb8ff; text-shadow: 0 0 12px rgba(77,166,255,0.3); }
+        [data-theme="ocean"] .cyber-panel::before,
+        [data-theme="ocean"] .cyber-panel::after { display: none; }
+        [data-theme="ocean"] .loading-spinner { border-top-color: #4da6ff; border-color: rgba(80,150,255,0.12); }
+        [data-theme="ocean"] .cyber-input { background: rgba(80,150,255,0.06); }
+        [data-theme="ocean"] .cyber-input:focus { box-shadow: 0 0 0 3px rgba(77,166,255,0.12); }
+
+        /* 暮光 - 温暖渐变 */
+        [data-theme="sunset"] {
+            --bg-primary: #1a0e08;
+            --bg-secondary: #2a1a10;
+            --text-primary: #f0e0d0;
+            --text-secondary: #c0a888;
+            --border-color: rgba(255, 150, 70, 0.2);
+            --accent-color: #ff9a4c;
+            --accent-pink: #ffc898;
+            --accent-green: #ffb870;
+            --shadow-color: rgba(255, 150, 70, 0.08);
+            --grid-color: transparent;
+            --panel-bg: rgba(42, 26, 16, 0.6);
+            --font-family: 'Segoe UI', 'PingFang SC', -apple-system, sans-serif;
+            --panel-radius: 18px;
+            --button-radius: 12px;
+            --input-radius: 12px;
+        }
+        [data-theme="sunset"] .logo { color: #ffb870; text-shadow: 0 0 12px rgba(255,154,76,0.3); }
+        [data-theme="sunset"] .cyber-panel::before,
+        [data-theme="sunset"] .cyber-panel::after { display: none; }
+        [data-theme="sunset"] .scan-line { display: none; }
+        [data-theme="sunset"] .loading-spinner { border-top-color: #ff9a4c; border-color: rgba(255,150,70,0.12); }
+        [data-theme="sunset"] .cyber-input { background: rgba(255,150,70,0.06); }
+        [data-theme="sunset"] .cyber-input:focus { box-shadow: 0 0 0 3px rgba(255,154,76,0.12); }
+
+        /* 暖米白 - 纸质温润 */
+        [data-theme="minimal"] {
+            --bg-primary: #f5f0eb;
+            --bg-secondary: #faf7f4;
+            --text-primary: #2c2416;
+            --text-secondary: #8a7e6b;
+            --border-color: rgba(44, 36, 22, 0.1);
+            --accent-color: #c8956c;
+            --accent-pink: #d4a574;
+            --accent-green: #b8956c;
+            --shadow-color: rgba(44, 36, 22, 0.06);
+            --grid-color: transparent;
+            --panel-bg: rgba(255, 252, 248, 0.85);
+            --font-family: 'Georgia', 'Noto Serif SC', 'PingFang SC', serif;
+            --panel-radius: 14px;
+            --button-radius: 10px;
+            --input-radius: 8px;
+        }
+        [data-theme="minimal"] .logo { color: #b8845c; text-shadow: none; }
+        [data-theme="minimal"] .cyber-panel::before,
+        [data-theme="minimal"] .cyber-panel::after { display: none; }
+        [data-theme="minimal"] .scan-line { display: none; }
+        [data-theme="minimal"] .loading-spinner { border-top-color: #c8956c; border-color: rgba(44,36,22,0.08); }
+        [data-theme="minimal"] .cyber-input { background: rgba(44,36,22,0.03); }
+        [data-theme="minimal"] .cyber-input:focus { box-shadow: 0 0 0 3px rgba(200,149,108,0.18); }
+        [data-theme="minimal"] nav { background: rgba(245, 240, 235, 0.9); border-bottom: 1px solid rgba(44,36,22,0.06); }
+        [data-theme="minimal"] ::-webkit-scrollbar-thumb { background: #dfd9d0; border-radius: 4px; }
+        [data-theme="minimal"] ::-webkit-scrollbar-thumb:hover { background: #c8956c; }
+
+        /* 各主题导航栏 */
+        [data-theme="sakura"] nav { background: rgba(31, 13, 24, 0.92); border-bottom: 1px solid rgba(255,130,170,0.15); }
+        [data-theme="forest"] nav { background: rgba(10, 20, 12, 0.92); border-bottom: 1px solid rgba(120,200,140,0.12); }
+        [data-theme="ocean"] nav { background: rgba(6, 13, 26, 0.92); border-bottom: 1px solid rgba(80,150,255,0.12); }
+        [data-theme="sunset"] nav { background: rgba(26, 14, 8, 0.92); border-bottom: 1px solid rgba(255,150,70,0.12); }
+        .theme-dot {
+            background: transparent;
+            padding: 0; cursor: pointer;
+            border: none; outline: none;
+            transition: transform .2s;
+        }
+        .theme-dot:hover { transform: scale(1.15); }
+        .theme-dot span {
+            display: block; width: 22px; height: 22px;
+            border-radius: 50%;
+            transition: border-color .2s, transform .2s;
+        }
+        .theme-dot:hover span { transform: scale(1.1); }
+    </style>
+</head>
+<body>
+    <!-- 背景效果 -->
+    <div class="bg-container">
+        <div class="scan-line"></div>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav>
+        <div class="nav-container">
+            <div class="logo"><i class="fa-solid fa-code mr-2"></i>CyberCV</div>
+            <div class="flex items-center gap-3">
+                <!-- 用户信息 -->
+                <span id="user-greeting" class="text-sm hidden" style="color: var(--text-secondary);">
+                    <i class="fa-solid fa-user mr-1"></i><span id="user-name"></span>
+                </span>
+                <!-- 登录按钮 -->
+                <button id="auth-btn" class="cyber-button px-4 py-1.5 rounded text-sm" onclick="window.location.href='login.html'">
+                    <i class="fa-solid fa-arrow-right-to-bracket mr-1"></i>登录
+                </button>
+                <!-- 主题色块 -->
+                <div class="flex items-center gap-1.5 ml-1">
+                <button onclick="setTheme('')" title="赛博朋克" class="theme-dot" data-theme="">
+                    <span style="background:#0a0a1a;border:1px solid #00f3ff;"></span>
+                </button>
+                <button onclick="setTheme('sakura')" title="樱花粉" class="theme-dot" data-theme="sakura">
+                    <span style="background:#2a1020;border:1px solid #ff82aa;"></span>
+                </button>
+                <button onclick="setTheme('forest')" title="森林绿" class="theme-dot" data-theme="forest">
+                    <span style="background:#0a1a10;border:1px solid #50dc78;"></span>
+                </button>
+                <button onclick="setTheme('ocean')" title="海洋蓝" class="theme-dot" data-theme="ocean">
+                    <span style="background:#081428;border:1px solid #3c8cff;"></span>
+                </button>
+                <button onclick="setTheme('sunset')" title="暮光橙" class="theme-dot" data-theme="sunset">
+                    <span style="background:#201408;border:1px solid #ff8c3c;"></span>
+                </button>
+                <button onclick="setTheme('minimal')" title="暖米白" class="theme-dot" data-theme="minimal">
+                    <span style="background:#f7f3ed;border:1px solid #c8956c;"></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="max-w-6xl mx-auto px-4 pt-24 pb-12">
+        <!-- 标题区 -->
+        <section class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4" style="color: var(--accent-color); text-shadow: 0 0 20px var(--accent-color);">
+                <i class="fa-solid fa-robot mr-3"></i>极客智能简历生成器
+            </h1>
+            <p class="text-lg" style="color: var(--text-secondary);">
+                上传简历文件，AI 自动优化，一键生成个人作品集网站
+            </p>
+        </section>
+
+        <!-- 上传区域 -->
+        <section id="upload-section" class="cyber-panel p-8 mb-8">
+            <div class="text-center mb-6">
+                <i class="fa-solid fa-cloud-upload-alt text-5xl mb-4" style="color: var(--accent-color);"></i>
+                <h2 class="text-2xl font-bold mb-2" style="color: var(--accent-color);">开始创建简历</h2>
+                <p class="text-sm" style="color: var(--text-secondary);">上传已有简历，或通过对话逐步创建</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 上传方式 -->
+                <div id="drop-zone" class="upload-area rounded-lg p-6 text-center cursor-pointer">
+                    <input type="file" id="file-input" accept=".pdf,.docx,.txt" class="hidden">
+                    <i class="fa-solid fa-file-import text-4xl mb-3" style="color: var(--accent-pink);"></i>
+                    <p class="mb-3 text-sm">拖拽文件到此处，或点击选择</p>
+                    <p class="text-xs" style="color: var(--text-secondary);">支持 PDF、Word、TXT</p>
+                    <button id="select-file-btn" class="cyber-button px-4 py-2 rounded text-sm mt-3">
+                        <i class="fa-solid fa-folder-open mr-2"></i>选择文件
+                    </button>
+                </div>
+                
+                <!-- 对话方式 -->
+                <div class="upload-area rounded-lg p-6 text-center cursor-pointer flex flex-col items-center justify-center" id="chat-mode-zone">
+                    <i class="fa-solid fa-comments text-4xl mb-3" style="color: var(--accent-color);"></i>
+                    <p class="mb-2 text-sm font-bold" style="color: var(--accent-color);">没有简历？对话创建</p>
+                    <p class="text-xs mb-3" style="color: var(--text-secondary);">AI 引导你一步步填写简历信息</p>
+                    <button id="start-chat-mode-btn" class="cyber-button px-4 py-2 rounded text-sm" style="border-color: var(--accent-color);">
+                        <i class="fa-solid fa-robot mr-2"></i>开始对话
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 加载中 -->
+        <section id="loading" class="cyber-panel p-12 text-center">
+            <div class="loading-spinner mx-auto mb-6"></div>
+            <h3 class="text-xl font-bold mb-2" style="color: var(--accent-color);">正在解析...</h3>
+            <p style="color: var(--text-secondary);">AI 正在分析您的简历内容</p>
+        </section>
+
+        <!-- 编辑数据 -->
+        <section id="edit-data-section" class="cyber-panel p-8">
+            <div class="flex items-center gap-3 mb-6 pb-4 border-b" style="border-color: var(--border-color);">
+                <i class="fa-solid fa-edit text-2xl" style="color: var(--accent-color);"></i>
+                <div>
+                    <h3 class="text-lg font-bold" style="color: var(--accent-color);">编辑信息</h3>
+                    <p class="text-xs" style="color: var(--text-secondary);">确认并完善您的简历信息</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-user mr-2"></i>姓名
+                    </label>
+                    <input type="text" id="inp-name" class="cyber-input w-full px-4 py-2 rounded" placeholder="请输入姓名">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-briefcase mr-2"></i>职位
+                    </label>
+                    <input type="text" id="inp-title" class="cyber-input w-full px-4 py-2 rounded" placeholder="请输入职位">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-phone mr-2"></i>电话
+                    </label>
+                    <input type="text" id="inp-phone" class="cyber-input w-full px-4 py-2 rounded" placeholder="请输入电话">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-envelope mr-2"></i>邮箱
+                    </label>
+                    <input type="text" id="inp-email" class="cyber-input w-full px-4 py-2 rounded" placeholder="请输入邮箱">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-graduation-cap mr-2"></i>学历
+                    </label>
+                    <input type="text" id="inp-education" class="cyber-input w-full px-4 py-2 rounded" placeholder="例如：XX大学，计算机科学，2024届本科">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-quote-left mr-2"></i>简介
+                    </label>
+                    <textarea id="inp-bio" class="cyber-input w-full px-4 py-2 rounded h-24 resize-none" placeholder="请输入简介"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-code mr-2"></i>技能（逗号分隔）
+                    </label>
+                    <textarea id="inp-skills" class="cyber-input w-full px-4 py-2 rounded h-24 resize-none" placeholder="例如: JavaScript, HTML, CSS"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-project-diagram mr-2"></i>项目经历（每行一个）
+                    </label>
+                    <textarea id="inp-projects" class="cyber-input w-full px-4 py-2 rounded h-24 resize-none" placeholder="请输入项目经历"></textarea>
+                </div>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mt-8 pt-6 border-t" style="border-color: var(--border-color);">
+                <div class="flex items-center gap-3">
+                    <label class="text-sm font-bold" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-robot mr-2"></i>AI 助手
+                    </label>
+                    <select id="ai-provider-select" class="cyber-input min-w-[140px] px-3 py-2 rounded text-sm">
+                        <option value="">无可用AI引擎</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <button id="analyze-btn" class="cyber-button px-4 py-2 rounded" style="background: rgba(255, 0, 234, 0.1); border-color: var(--accent-pink); color: var(--accent-pink);">
+                        <i class="fa-solid fa-magnifying-glass-chart mr-2"></i>AI 分析简历
+                    </button>
+                    <button id="reset-btn" class="cyber-button px-4 py-2 rounded">
+                        <i class="fa-solid fa-upload mr-2"></i>重新上传
+                    </button>
+                    <button id="generate-btn" class="cyber-button px-4 py-2 rounded" style="background: rgba(0, 243, 255, 0.1); border-color: var(--accent-color); color: var(--accent-color);">
+                        <i class="fa-solid fa-magic mr-2"></i>生成网站
+                    </button>
+                </div>
+            </div>
+
+            <!-- AI 对话面板 -->
+            <div id="chat-panel" class="mt-6 cyber-panel p-0 overflow-hidden" style="display: none;">
+                <div class="flex items-center gap-3 p-4 border-b" style="border-color: var(--border-color);">
+                    <i class="fa-solid fa-robot text-lg" style="color: var(--accent-color);"></i>
+                    <span class="font-bold" style="color: var(--accent-color);">AI 简历顾问</span>
+                    <span class="text-xs ml-auto" style="color: var(--text-secondary);">点击分析获取专业建议</span>
+                    <button id="close-chat" class="text-sm px-2 py-1 rounded" style="color: var(--text-secondary); border: 1px solid var(--border-color);">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="chat-messages" class="p-4 space-y-4" style="height: 350px; overflow-y: auto;">
+                    <div class="text-center" style="color: var(--text-secondary);">
+                        <i class="fa-solid fa-comments text-3xl mb-3" style="color: var(--accent-color);"></i>
+                        <p class="text-sm">点击上方"AI 分析简历"按钮，获取专业建议</p>
+                    </div>
+                </div>
+                <div class="flex gap-2 p-4 border-t" style="border-color: var(--border-color);">
+                    <input type="text" id="chat-input" class="cyber-input flex-1 px-4 py-2 rounded text-sm" placeholder="追问 AI 顾问关于简历的任何问题...">
+                    <button id="chat-send" class="cyber-button px-4 py-2 rounded text-sm">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 引导式对话建简历面板(放在 edit 区域外面) -->
+        <div id="guide-chat-panel" class="max-w-6xl mx-auto px-4 mt-6 mb-8" style="display: none;">
+            <div class="cyber-panel p-0 overflow-hidden">
+                <div class="flex items-center gap-3 p-4 border-b" style="border-color: var(--border-color);">
+                    <i class="fa-solid fa-robot text-lg" style="color: var(--accent-color);"></i>
+                    <span class="font-bold" style="color: var(--accent-color);">对话式简历向导</span>
+                    <span id="guide-progress" class="text-xs ml-auto" style="color: var(--text-secondary);">第 1 / 8 步</span>
+                    <button id="close-guide" class="text-sm px-2 py-1 rounded" style="color: var(--text-secondary); border: 1px solid var(--border-color);">
+                        <i class="fa-solid fa-xmark"></i> 关闭
+                    </button>
+                </div>
+                <div id="guide-messages" class="p-4 space-y-4" style="height: 400px; overflow-y: auto;">
+                </div>
+                <div class="flex gap-2 p-4 border-t" style="border-color: var(--border-color);">
+                    <input type="text" id="guide-input" class="cyber-input flex-1 px-4 py-2 rounded text-sm" placeholder="输入你的回答...">
+                    <button id="guide-send" class="cyber-button px-4 py-2 rounded text-sm">
+                        <i class="fa-solid fa-paper-plane"></i> 发送
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 预览区域 -->
+        <section id="preview-section" class="cyber-panel p-8">
+            <div class="flex justify-between items-center mb-6 pb-4 border-b" style="border-color: var(--border-color);">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-eye text-2xl" style="color: var(--accent-color);"></i>
+                    <div>
+                        <h3 class="text-lg font-bold" style="color: var(--accent-color);">预览模式</h3>
+                        <p class="text-xs" style="color: var(--text-secondary);">实时预览您的作品集网站</p>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <button id="copy-btn" class="cyber-button px-4 py-2 rounded">
+                        <i class="fa-solid fa-copy mr-2"></i>复制代码
+                    </button>
+                    <button id="download-btn" class="cyber-button px-4 py-2 rounded" style="background: rgba(255, 0, 234, 0.1); border-color: var(--accent-pink); color: var(--accent-pink);">
+                        <i class="fa-solid fa-download mr-2"></i>下载 HTML
+                    </button>
+                </div>
+            </div>
+            <div class="w-full h-[600px] border rounded-lg overflow-hidden" style="border-color: var(--border-color);">
+                <iframe id="preview-frame" class="w-full h-full bg-black border-none"></iframe>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">
+        <span id="toast-msg"></span>
+    </div>
+
+    <script>
+        // 配置 PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        let finalHtmlCode = '';
+        let apiBaseUrl = '';
+
+        // ============================================================
+        //  对话式简历引导
+        // ============================================================
+        let guideSessionId = null;
+        let guideStep = 0;
+        let guideData = {};
+        let guideActive = false;
+
+        // fetch 兼容性检查
+        function safeFetch(url, options) {
+            const fetchFn = window.fetch || fetch;
+            if (typeof fetchFn !== 'function') {
+                throw new Error('您的浏览器不支持 fetch，请升级浏览器');
+            }
+            return fetchFn(url, options);
+        }
+
+        // 检测 API 环境
+        function detectApiEnvironment() {
+            if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                apiBaseUrl = '/api';
+            } else {
+                apiBaseUrl = '/.netlify/functions/api';
+            }
+            console.log('API环境:', apiBaseUrl);
+        }
+
+        // 显示提示
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        // 切换视图
+        function switchView(viewName) {
+            document.getElementById('upload-section').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('edit-data-section').style.display = 'none';
+            document.getElementById('preview-section').style.display = 'none';
+            
+            if (viewName === 'upload') {
+                document.getElementById('upload-section').style.display = 'block';
+            } else if (viewName === 'loading') {
+                document.getElementById('loading').style.display = 'block';
+            } else if (viewName === 'edit') {
+                document.getElementById('edit-data-section').style.display = 'block';
+            } else if (viewName === 'preview') {
+                document.getElementById('preview-section').style.display = 'block';
+            }
+            
+            console.log('切换到:', viewName);
+        }
+
+        // ============================================================
+        //  引导式对话建简历
+        // ============================================================
+
+        function showGuideChat() {
+            const panel = document.getElementById('guide-chat-panel');
+            if (panel) {
+                panel.style.display = 'block';
+                document.getElementById('upload-section').style.display = 'none';
+                document.getElementById('chat-panel').style.display = 'none';
+                document.getElementById('preview-section').style.display = 'none';
+            }
+            startGuideConversation();
+        }
+
+        function hideGuideChat() {
+            const panel = document.getElementById('guide-chat-panel');
+            if (panel) {
+                panel.style.display = 'none';
+            }
+            document.getElementById('upload-section').style.display = 'block';
+            guideActive = false;
+        }
+
+        async function startGuideConversation() {
+            guideActive = true;
+            guideSessionId = null;
+            guideStep = 0;
+            guideData = {};
+            
+            const md = document.getElementById('guide-messages');
+            md.innerHTML = `
+                <div class="text-center py-8">
+                    <div class="loading-spinner mx-auto mb-4"></div>
+                    <p style="color: var(--accent-color);">正在启动简历助手...</p>
+                </div>
+            `;
+
+            try {
+                const res = await safeFetch('/api/guide/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const r = await res.json();
+                if (r.error) { showToast(r.error, 'error'); return; }
+                
+                guideSessionId = r.sessionId;
+                md.innerHTML = `
+                    <div class="flex gap-3">
+                        <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background: rgba(0,243,255,0.2); color: var(--accent-color);"><i class="fa-solid fa-robot"></i></div>
+                        <div class="flex-1 p-4 rounded-lg" style="background: rgba(0,243,255,0.05); border: 1px solid var(--border-color);">
+                            <div class="text-xs mb-2" style="color: var(--accent-color);">简历助手 · 第 ${r.step}/${r.total} 步</div>
+                            <div class="text-sm leading-relaxed" style="white-space: pre-wrap;">${r.question.replace(/\n/g, '<br>')}</div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('guide-progress').textContent = `第 ${r.step} / ${r.total} 步`;
+            } catch (err) {
+                md.innerHTML = `<div class="text-center py-8" style="color: #ff0044;">启动失败，请检查是否已配置AI引擎</div>`;
+            }
+        }
+
+        async function submitGuideAnswer() {
+            if (!guideActive || !guideSessionId) return;
+            
+            const input = document.getElementById('guide-input');
+            const answer = input.value.trim();
+            if (!answer) return;
+            
+            const md = document.getElementById('guide-messages');
+            
+            // 显示用户回答
+            md.innerHTML += `
+                <div class="flex gap-3 flex-row-reverse">
+                    <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background: rgba(255,0,234,0.2); color: var(--accent-pink);"><i class="fa-solid fa-user"></i></div>
+                    <div class="max-w-[80%] p-3 rounded-lg text-sm" style="background: rgba(255,0,234,0.1); border: 1px solid rgba(255,0,234,0.3);">${escapeHtml(answer)}</div>
+                </div>`;
+            input.value = '';
+            md.scrollTop = 99999;
+
+            // 加载指示
+            const lid = 'gld-' + Date.now();
+            md.innerHTML += `<div id="${lid}" class="flex gap-3"><div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background: rgba(0,243,255,0.2); color: var(--accent-color);"><i class="fa-solid fa-robot"></i></div><div class="p-3 rounded-lg" style="background: rgba(0,243,255,0.05); border: 1px solid var(--border-color);"><div class="loading-spinner" style="width:20px;height:20px;border-width:2px;"></div></div></div>`;
+            md.scrollTop = 99999;
+
+            try {
+                const res = await safeFetch('/api/guide/step', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId: guideSessionId, answer })
+                });
+                const r = await res.json();
+                document.getElementById(lid)?.remove();
+                
+                if (r.error) { showToast(r.error, 'error'); return; }
+                
+                if (r.done) {
+                    // 完成！填充表单
+                    fillFormFromGuideData(r.data);
+                    md.innerHTML += `
+                        <div class="flex gap-3">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background: rgba(0,243,255,0.2); color: var(--accent-color);"><i class="fa-solid fa-robot"></i></div>
+                            <div class="flex-1 p-4 rounded-lg" style="background: rgba(0,243,255,0.05); border: 1px solid var(--border-color);">
+                                <div class="text-sm leading-relaxed" style="white-space: pre-wrap; color: #00ff66;">${r.summary.replace(/\n/g, '<br>')}</div>
+                            </div>
+                        </div>
+                        <div class="text-center mt-4">
+                            <button onclick="guideToEdit()" class="cyber-button primary px-6 py-2 rounded">
+                                <i class="fa-solid fa-check mr-2"></i>确认并生成网站
+                            </button>
+                        </div>
+                    `;
+                    document.getElementById('guide-progress').textContent = '✅ 完成！';
+                    guideActive = false;
+                } else {
+                    md.innerHTML += `
+                        <div class="flex gap-3">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background: rgba(0,243,255,0.2); color: var(--accent-color);"><i class="fa-solid fa-robot"></i></div>
+                            <div class="flex-1 p-4 rounded-lg" style="background: rgba(0,243,255,0.05); border: 1px solid var(--border-color);">
+                                <div class="text-xs mb-2" style="color: var(--accent-color);">简历助手 · 第 ${r.step}/${r.total} 步</div>
+                                <div class="text-sm leading-relaxed" style="white-space: pre-wrap;">${r.question.replace(/\n/g, '<br>')}</div>
+                            </div>
+                        </div>`;
+                    document.getElementById('guide-progress').textContent = `第 ${r.step} / ${r.total} 步`;
+                }
+                md.scrollTop = 99999;
+            } catch (e) {
+                document.getElementById(lid)?.remove();
+                showToast('发送失败', 'error');
+            }
+        }
+
+        function fillFormFromGuideData(data) {
+            if (data.name) document.getElementById('inp-name').value = data.name;
+            if (data.phone) document.getElementById('inp-phone').value = data.phone;
+            if (data.email) document.getElementById('inp-email').value = data.email;
+            if (data.title) document.getElementById('inp-title').value = data.title;
+            if (data.education) document.getElementById('inp-education').value = data.education;
+            if (data.skills) document.getElementById('inp-skills').value = data.skills;
+            if (data.projects) document.getElementById('inp-projects').value = data.projects;
+            if (data.bio) document.getElementById('inp-bio').value = data.bio;
+        }
+
+        function guideToEdit() {
+            const panel = document.getElementById('guide-chat-panel');
+            if (panel) panel.style.display = 'none';
+            switchView('edit');
+            showToast('简历信息已填入，请确认后生成网站！', 'success');
+        }
+
+        // 加载可用 AI 提供商
+        async function loadAvailableProviders() {
+            const select = document.getElementById('ai-provider-select');
+            if (!select) return;
+            
+            try {
+                const response = await safeFetch(apiBaseUrl + '/providers');
+                const data = await response.json();
+                const providers = data.providers || {};
+                
+                select.innerHTML = '';
+                const providerKeys = Object.keys(providers);
+                
+                if (providerKeys.length === 0) {
+                    select.innerHTML = '<option value="">无可用AI引擎</option>';
+                } else {
+                    providerKeys.forEach(key => {
+                        const option = document.createElement('option');
+                        option.value = key;
+                        option.textContent = providers[key];
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                select.innerHTML = '<option value="">无可用AI引擎</option>';
+            }
+        }
+
+        // 读取 PDF
+        async function readPdf(file) {
+            const buffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({data: buffer}).promise;
+            let text = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const content = await page.getTextContent();
+                text += content.items.map(item => item.str).join(' ') + '\n';
+            }
+            return text;
+        }
+
+        // 读取 DOCX
+        async function readDocx(file) {
+            const buffer = await file.arrayBuffer();
+            const res = await mammoth.extractRawText({arrayBuffer: buffer});
+            return res.value;
+        }
+
+        // 提取简历数据 - 增强版
+        function extractResumeData(text) {
+            const data = {
+                name: '',
+                title: '',
+                phone: '',
+                email: '',
+                bio: '',
+                skills: '',
+                projects: ''
+            };
+
+            // 清理文本
+            const cleanText = text.replace(/\s+/g, ' ').replace(/\n+/g, '\n').trim();
+            const lines = cleanText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+            // 提取邮箱
+            const emailMatch = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i);
+            if (emailMatch) data.email = emailMatch[0];
+
+            // 提取电话（支持多种格式）
+            const phonePatterns = [
+                /1[3-9]\d{9}/g,
+                /\d{3,4}-\d{7,8}/g,
+                /\(\d{3,4}\)\s*\d{7,8}/g,
+                /\+86\s*1[3-9]\d{9}/g
+            ];
+            for (const pattern of phonePatterns) {
+                const matches = text.match(pattern);
+                if (matches && matches.length > 0) {
+                    data.phone = matches[0].replace(/\s+/g, '');
+                    break;
+                }
+            }
+
+            // 提取姓名
+            const namePatterns = [
+                /姓名[：:]\s*([^\n]{2,10})/i,
+                /name[：:]\s*([^\n]{2,10})/i,
+                /^([\u4e00-\u9fa5]{2,4})\s*[\n\r]/m
+            ];
+            for (const pattern of namePatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    data.name = match[1].trim();
+                    break;
+                }
+            }
+            if (!data.name && lines.length > 0) {
+                const firstLine = lines[0];
+                if (firstLine.length >= 2 && firstLine.length <= 20 && !firstLine.includes('@') && !/^\d+$/.test(firstLine)) {
+                    data.name = firstLine;
+                }
+            }
+
+            // 提取职位
+            const titlePatterns = [
+                /职位[：:]\s*([^\n]{2,20})/i,
+                /岗位[：:]\s*([^\n]{2,20})/i,
+                /title[：:]\s*([^\n]{2,20})/i,
+                /应聘[：:]\s*([^\n]{2,20})/i
+            ];
+            for (const pattern of titlePatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    data.title = match[1].trim();
+                    break;
+                }
+            }
+            if (!data.title && lines.length > 1) {
+                const secondLine = lines[1];
+                if (secondLine.length >= 2 && secondLine.length <= 30) {
+                    data.title = secondLine;
+                }
+            }
+
+            // 提取技能
+            const skillSection = text.match(/(?:技能|技术栈|专业技能|SKILLS)[：:\n]+([^\n]+(?:\n[^\n]+)*?)(?:\n(?:项目|经历|工作|经验)|$)/i);
+            if (skillSection) {
+                data.skills = skillSection[1].trim().replace(/\n/g, ', ');
+            } else {
+                const commonSkills = ['JavaScript', 'Python', 'Java', 'C++', 'React', 'Vue', 'Node.js', 'HTML', 'CSS', 'SQL', 'Docker', 'Git'];
+                const foundSkills = commonSkills.filter(skill => text.toLowerCase().includes(skill.toLowerCase()));
+                if (foundSkills.length > 0) {
+                    data.skills = foundSkills.join(', ');
+                }
+            }
+
+            // 提取项目经历
+            const projectSection = text.match(/(?:项目|项目经历|项目经验|PROJECTS)[：:\n]+([\s\S]*?)(?:\n(?:技能|教育|自我评价|联系方式)|$)/i);
+            if (projectSection) {
+                data.projects = projectSection[1].trim();
+            } else {
+                // 尝试提取所有项目相关段落
+                const projectBlocks = text.matchAll(/([^\n]+(?:开发|设计|实现|构建|创建|完成)[^\n]*(?:\n[^\n]*){0,3})/g);
+                const projects = [];
+                for (const block of projectBlocks) {
+                    const lines = block[0].split('\n').filter(l => l.trim()).slice(0, 3);
+                    if (lines.length > 0) projects.push(lines.join(' | '));
+                }
+                if (projects.length > 0) {
+                    data.projects = projects.join('\n');
+                }
+            }
+
+            // 提取简介
+            const bioSection = text.match(/(?:自我评价|个人简介|关于我|ABOUT)[：:\n]+([\s\S]*?)(?:\n(?:技能|项目|教育|工作经历)|$)/i);
+            if (bioSection) {
+                data.bio = bioSection[1].trim().substring(0, 200);
+            } else if (lines.length > 2) {
+                data.bio = lines.slice(2, 5).join(' ').substring(0, 200);
+            }
+
+            // 设置默认值
+            if (!data.name) data.name = 'Developer';
+            if (!data.title) data.title = 'Engineer';
+            if (!data.bio) data.bio = '专业技能扎实，具有丰富的项目经验。';
+            if (!data.skills) data.skills = 'JavaScript, HTML, CSS';
+            if (!data.projects) data.projects = '项目一\n项目二';
+
+            return data;
+        }
+
+        // AI 简历分析 - 对话模式
+        let chatSessionId = null;
+        let chatProvider = null;
+
+        async function startAnalysis() {
+            const providerSelect = document.getElementById('ai-provider-select');
+            const provider = providerSelect ? providerSelect.value : '';
+            
+            if (!provider) {
+                showToast('请先选择一个AI引擎');
+                return;
+            }
+
+            chatProvider = provider;
+
+            const data = {
+                name: document.getElementById('inp-name').value || '',
+                title: document.getElementById('inp-title').value || '',
+                phone: document.getElementById('inp-phone').value || '',
+                email: document.getElementById('inp-email').value || '',
+                bio: document.getElementById('inp-bio').value || '',
+                skills: document.getElementById('inp-skills').value || '',
+                projects: document.getElementById('inp-projects').value || ''
+            };
+
+            const chatPanel = document.getElementById('chat-panel');
+            chatPanel.style.display = 'block';
+            document.getElementById('chat-messages').innerHTML = `
+                <div class="text-center py-8">
+                    <div class="loading-spinner mx-auto mb-4"></div>
+                    <p style="color: var(--accent-color);">AI 正在分析您的简历...</p>
+                </div>
+            `;
+            document.getElementById('analyze-btn').disabled = true;
+            document.getElementById('analyze-btn').innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>分析中...';
+
+            try {
+                const response = await safeFetch('/api/chat/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...data, provider, sessionId: chatSessionId })
+                });
+                const result = await response.json();
+                if (result.error) {
+                    showToast('AI 分析失败: ' + result.error, 'error');
+                    document.getElementById('analyze-btn').disabled = false;
+                    document.getElementById('analyze-btn').innerHTML = '<i class="fa-solid fa-magnifying-glass-chart mr-2"></i>AI 分析简历';
+                    return;
+                }
+                chatSessionId = result.sessionId;
+                document.getElementById('chat-messages').innerHTML = `
+                    <div class="flex gap-3">
+                        <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background: rgba(0,243,255,0.2); color: var(--accent-color);"><i class="fa-solid fa-robot"></i></div>
+                        <div class="flex-1 p-4 rounded-lg" style="background: rgba(0,243,255,0.05); border: 1px solid var(--border-color);">
+                            <div class="text-xs mb-2" style="color: var(--accent-color);">AI 简历顾问 · ${result.providerName}</div>
+                            <div class="text-sm leading-relaxed" style="color: var(--text-primary); white-space: pre-wrap;">${formatMarkdown(result.result)}</div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('chat-messages').scrollTop = 99999;
+                document.getElementById('analyze-btn').disabled = false;
+                document.getElementById('analyze-btn').innerHTML = '<i class="fa-solid fa-magnifying-glass-chart mr-2"></i>重新分析';
+                showToast('分析完成！', 'success');
+            } catch (error) {
+                showToast('分析失败: ' + error.message, 'error');
+                document.getElementById('chat-messages').innerHTML = `
+                    <div class="text-center py-8" style="color: #ff0044;">
+                        <i class="fa-solid fa-circle-exclamation text-3xl mb-3"></i>
+                        <p class="text-sm">分析失败，请检查网络或API配置</p>
+                    </div>
+                `;
+                document.getElementById('analyze-btn').disabled = false;
+                document.getElementById('analyze-btn').innerHTML = '<i class="fa-solid fa-magnifying-glass-chart mr-2"></i>AI 分析简历';
+            }
+        }
+
+        // 发送追问
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (!message) return;
+            if (!chatSessionId) { showToast('请先点击"AI 分析简历"', 'error'); return; }
+
+            const md = document.getElementById('chat-messages');
+            md.innerHTML += `
+                <div class="flex gap-3 flex-row-reverse">
+                    <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background: rgba(255,0,234,0.2); color: var(--accent-pink);"><i class="fa-solid fa-user"></i></div>
+                    <div class="max-w-[80%] p-3 rounded-lg text-sm" style="background: rgba(255,0,234,0.1); border: 1px solid rgba(255,0,234,0.3);">${escapeHtml(message)}</div>
+                </div>`;
+            input.value = '';
+            md.scrollTop = 99999;
+
+            const lid = 'ld-' + Date.now();
+            md.innerHTML += `<div id="${lid}" class="flex gap-3"><div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background: rgba(0,243,255,0.2); color: var(--accent-color);"><i class="fa-solid fa-robot"></i></div><div class="p-3 rounded-lg" style="background: rgba(0,243,255,0.05); border: 1px solid var(--border-color);"><div class="loading-spinner" style="width:20px;height:20px;border-width:2px;"></div></div></div>`;
+            md.scrollTop = 99999;
+
+            try {
+                const res = await safeFetch('/api/chat/message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId: chatSessionId, message, provider: chatProvider })
+                });
+                const r = await res.json();
+                document.getElementById(lid)?.remove();
+                if (r.error) { showToast(r.error, 'error'); return; }
+                md.innerHTML += `
+                    <div class="flex gap-3">
+                        <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background: rgba(0,243,255,0.2); color: var(--accent-color);"><i class="fa-solid fa-robot"></i></div>
+                        <div class="flex-1 p-3 rounded-lg text-sm" style="background: rgba(0,243,255,0.05); border: 1px solid var(--border-color); white-space: pre-wrap;">${formatMarkdown(r.result)}</div>
+                    </div>`;
+                md.scrollTop = 99999;
+            } catch (e) {
+                document.getElementById(lid)?.remove();
+                showToast('发送失败', 'error');
+            }
+        }
+
+        function formatMarkdown(text) {
+            return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                .replace(/## (.+)/g, '<h3 class="text-base font-bold mt-3 mb-1" style="color: var(--accent-pink);">$1</h3>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong style="color: var(--accent-color);">$1</strong>')
+                .replace(/^(\d+\.)/gm, '<span style="color: var(--accent-pink);">$1</span>')
+                .replace(/^- /gm, '• ')
+                .replace(/\n/g, '<br>');
+        }
+
+        function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+        // 生成网站
+        async function generateSite() {
+            const name = document.getElementById('inp-name').value || 'Developer';
+            const title = document.getElementById('inp-title').value || 'Engineer';
+            const phone = document.getElementById('inp-phone').value || '';
+            const email = document.getElementById('inp-email').value || '';
+            const bio = document.getElementById('inp-bio').value || '专业技能扎实，具有丰富的项目经验。';
+            const skills = (document.getElementById('inp-skills').value || 'JavaScript, HTML, CSS').split(/[,，\n]/).filter(s => s.trim());
+            const projects = (document.getElementById('inp-projects').value || '项目一\n项目二').split('\n').filter(line => line.trim());
+            
+            // 自动保存数据
+            await saveResumeData();
+            
+            const skillsHtml = skills.map(s => 
+                `<span class="badge">${s.trim()}</span>`
+            ).join('');
+            
+            const projectsHtml = projects.map((project, index) => `
+                <div class="card project-card">
+                    <div class="project-image">
+                        <i class="fa-solid fa-code"></i>
+                    </div>
+                    <h3 class="project-title">项目 ${index + 1}</h3>
+                    <p class="project-description">${project.trim()}</p>
+                    <div class="project-tech">
+                        <span class="tech-tag">Web</span>
+                    </div>
+                </div>
+            `).join('');
+            
+            // 读取当前主题颜色
+            const cs = getComputedStyle(document.documentElement);
+            const themePrimary = cs.getPropertyValue('--accent-color').trim();
+            const isMinimal = document.documentElement.getAttribute('data-theme') === 'minimal';
+            const isSakura = document.documentElement.getAttribute('data-theme') === 'sakura';
+            const isForest = document.documentElement.getAttribute('data-theme') === 'forest';
+            const isOcean = document.documentElement.getAttribute('data-theme') === 'ocean';
+            const isSunset = document.documentElement.getAttribute('data-theme') === 'sunset';
+
+            // 根据主题映射生成网站的配色
+            let genPrimary, genSecondary, genBg, genText, genGlassBg, genGlassBorder, genShadow, genCardBorder, genBadgeBg, genBadgeBorder;
+            if (isMinimal) {
+                genPrimary = '#c8956c';
+                genSecondary = '#d4a574';
+                genBg = '#f5f0eb';
+                genText = '#2c2416';
+                genGlassBg = 'rgba(255,252,248,0.8)';
+                genGlassBorder = 'rgba(200,149,108,0.15)';
+                genShadow = '0 4px 16px rgba(200,149,108,0.08)';
+                genFont = 'Georgia, Noto Serif SC, serif';
+                genCardBorder = 'rgba(200,149,108,0.12)';
+                genBadgeBg = 'rgba(200,149,108,0.08)';
+                genBadgeBorder = 'rgba(200,149,108,0.2)';
+            } else if (isSakura) {
+                genPrimary = '#ff82aa';
+                genSecondary = '#ff5588';
+                genBg = '#1f0d18';
+                genText = '#f2e4ec';
+                genGlassBg = 'rgba(45,20,36,0.6)';
+                genGlassBorder = 'rgba(255,130,170,0.2)';
+                genShadow = '0 8px 32px rgba(255,130,170,0.08)';
+                genFont = 'Georgia, Noto Serif SC, serif';
+                genCardBorder = 'rgba(255,130,170,0.2)';
+                genBadgeBg = 'rgba(255,130,170,0.1)';
+                genBadgeBorder = 'rgba(255,130,170,0.3)';
+            } else if (isForest) {
+                genPrimary = '#6cd494';
+                genSecondary = '#4ab878';
+                genBg = '#0a140c';
+                genText = '#d8f0e0';
+                genGlassBg = 'rgba(15,31,18,0.6)';
+                genGlassBorder = 'rgba(108,212,148,0.15)';
+                genShadow = '0 4px 20px rgba(108,212,148,0.06)';
+                genFont = 'Georgia, Noto Serif SC, serif';
+                genCardBorder = 'rgba(108,212,148,0.15)';
+                genBadgeBg = 'rgba(108,212,148,0.08)';
+                genBadgeBorder = 'rgba(108,212,148,0.2)';
+            } else if (isOcean) {
+                genPrimary = '#4da6ff';
+                genSecondary = '#3890e8';
+                genBg = '#060d1a';
+                genText = '#d8e8f8';
+                genGlassBg = 'rgba(12,24,48,0.6)';
+                genGlassBorder = 'rgba(77,166,255,0.15)';
+                genShadow = '0 8px 32px rgba(77,166,255,0.08)';
+                genFont = "'Segoe UI', 'PingFang SC', sans-serif";
+                genCardBorder = 'rgba(77,166,255,0.15)';
+                genBadgeBg = 'rgba(77,166,255,0.08)';
+                genBadgeBorder = 'rgba(77,166,255,0.2)';
+            } else if (isSunset) {
+                genPrimary = '#ff9a4c';
+                genSecondary = '#ff7b2e';
+                genBg = '#1a0e08';
+                genText = '#f0e0d0';
+                genGlassBg = 'rgba(42,26,16,0.6)';
+                genGlassBorder = 'rgba(255,154,76,0.15)';
+                genShadow = '0 8px 32px rgba(255,154,76,0.06)';
+                genFont = "'Segoe UI', 'PingFang SC', sans-serif";
+                genCardBorder = 'rgba(255,154,76,0.15)';
+                genBadgeBg = 'rgba(255,154,76,0.08)';
+                genBadgeBorder = 'rgba(255,154,76,0.2)';
+            } else {
+                // 赛博朋克默认
+                genPrimary = '#00f3ff';
+                genSecondary = '#a855f7';
+                genBg = '#0a0a12';
+                genText = '#e0e0e0';
+                genGlassBg = 'rgba(255,255,255,0.05)';
+                genGlassBorder = 'rgba(0,243,255,0.2)';
+                genShadow = '0 0 20px rgba(0,243,255,0.2)';
+                genFont = "'Fira Code', 'PingFang SC', monospace";
+                genCardBorder = 'rgba(0,243,255,0.15)';
+                genBadgeBg = 'rgba(0,243,255,0.08)';
+                genBadgeBorder = 'rgba(0,243,255,0.25)';
+            }
+
+            const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${name} - 个人作品集</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --dark: ${genBg};
+            --light: ${genText};
+            --primary: ${genPrimary};
+            --secondary: ${genSecondary};
+            --accent: ${genSecondary};
+            --glass-bg: ${genGlassBg};
+            --glass-border: ${genGlassBorder};
+            --shadow: ${genShadow};
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:${genFont},sans-serif; background:var(--dark); color:var(--light); line-height:1.6; }
+        nav { background:${genGlassBg}; padding:1rem 2rem; border-bottom:1px solid var(--glass-border); position:fixed; width:100%; top:0; z-index:1000; }
+        .nav-container { max-width:1200px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+        .logo { font-size:1.5rem; font-weight:bold; background:linear-gradient(90deg,${genPrimary},${genSecondary}); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .nav-links { display:flex; gap:2rem; list-style:none; }
+        .nav-links a { color:var(--light); text-decoration:none; transition:all 0.3s; }
+        .nav-links a:hover { color:${genPrimary}; text-shadow:0 0 10px var(--primary); }
+        .hero { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:6rem 2rem 2rem; }
+        .hero-content { max-width:1200px; display:grid; grid-template-columns:1fr 1fr; gap:4rem; align-items:center; }
+        .hero h1 { font-size:3rem; font-weight:bold; margin-bottom:1rem; background:linear-gradient(90deg,${genPrimary},${genSecondary}); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .subtitle { font-size:1.5rem; color:${genPrimary}; margin-bottom:1rem; }
+        .bio { margin-bottom:2rem; color:${genText}; }
+        .hero-badges { display:flex; gap:1rem; margin-bottom:2rem; flex-wrap:wrap; }
+        .badge { background:${genGlassBg}; border:1px solid ${genGlassBorder}; padding:0.5rem 1rem; border-radius:20px; font-size:0.9rem; color:${genPrimary}; }
+        .hero-buttons { display:flex; gap:1rem; }
+        .btn { padding:1rem 2rem; border:1px solid var(--primary); background:transparent; color:${genPrimary}; border-radius:5px; text-decoration:none; font-weight:bold; transition:all 0.3s; }
+        .btn:hover { background:var(--primary); color:${genBg}; box-shadow:var(--shadow); transform:translateY(-3px); }
+        .btn-primary { background:linear-gradient(90deg,${genPrimary},${genSecondary}); color:${genBg}; border:none; }
+        .avatar { width:300px; height:300px; border-radius:50%; border:3px solid var(--primary); position:relative; overflow:hidden; box-shadow:var(--shadow); background:linear-gradient(135deg,var(--primary),var(--secondary)); display:flex; align-items:center; justify-content:center; font-size:4rem; color:${genBg}; }
+        .section { padding:6rem 2rem; max-width:1200px; margin:0 auto; }
+        .section-title { font-size:2.5rem; text-align:center; margin-bottom:3rem; background:linear-gradient(90deg,${genPrimary},${genSecondary}); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .skills { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:2rem; }
+        .card { background:${genGlassBg}; border:1px solid ${genGlassBorder}; border-radius:10px; padding:2rem; transition:all 0.3s; }
+        .card:hover { transform:translateY(-5px); box-shadow:var(--shadow); }
+        .projects { display:grid; grid-template-columns:repeat(auto-fit,minmax(350px,1fr)); gap:2rem; }
+        .project-card { overflow:hidden; }
+        .project-image { height:200px; background:linear-gradient(135deg,var(--primary),var(--secondary)); display:flex; align-items:center; justify-content:center; font-size:3rem; color:${genBg}; }
+        .project-title { font-size:1.3rem; margin:1rem 0 0.5rem; color:${genPrimary}; }
+        .project-description { color:${genText}; margin-bottom:1rem; }
+        .project-tech { display:flex; gap:0.5rem; flex-wrap:wrap; }
+        .tech-tag { background:${genGlassBg}; border:1px solid ${genGlassBorder}; padding:0.3rem 0.8rem; border-radius:15px; font-size:0.8rem; }
+        .contact-content { display:grid; grid-template-columns:1fr 1fr; gap:3rem; }
+        .contact-item { display:flex; gap:1rem; margin-bottom:1.5rem; }
+        .contact-icon { width:50px; height:50px; background:${genGlassBg}; border:1px solid ${genGlassBorder}; border-radius:50%; display:flex; align-items:center; justify-content:center; color:${genPrimary}; }
+        .contact-form { display:flex; flex-direction:column; gap:1rem; }
+        .form-input { padding:1rem; background:${genGlassBg}; border:1px solid ${genGlassBorder}; border-radius:5px; color:var(--light); }
+        footer { text-align:center; padding:2rem; background:rgba(0,0,0,0.5); border-top:1px solid var(--glass-border); }
+        .social-links { display:flex; justify-content:center; gap:1rem; margin-bottom:1rem; }
+        .social-link { width:40px; height:40px; background:${genGlassBg}; border:1px solid ${genGlassBorder}; border-radius:50%; display:flex; align-items:center; justify-content:center; color:${genPrimary}; transition:all 0.3s; }
+        .social-link:hover { background:var(--primary); color:${genBg}; transform:translateY(-3px); }
+        @media (max-width: 768px) { .hero-content { grid-template-columns:1fr; } .contact-content { grid-template-columns:1fr; } .nav-links { display:none; } }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <div class="logo">${name}.Portfolio</div>
+            <ul class="nav-links">
+                <li><a href="#hero">首页</a></li>
+                <li><a href="#about">关于</a></li>
+                <li><a href="#projects">项目</a></li>
+                <li><a href="#contact">联系</a></li>
+            </ul>
+        </div>
+    </nav>
+    
+    <section id="hero" class="hero">
+        <div class="hero-content">
+            <div class="hero-text">
+                <h1>${name}</h1>
+                <p class="subtitle">${title}</p>
+                <p class="bio">${bio}</p>
+                <div class="hero-badges">${skillsHtml}</div>
+                <div class="hero-buttons">
+                    <a href="#projects" class="btn btn-primary">查看项目</a>
+                    <a href="#contact" class="btn">联系我</a>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="avatar"><i class="fa-solid fa-user"></i></div>
+            </div>
+        </div>
+    </section>
+    
+    <section id="about" class="section">
+        <h2 class="section-title">技能</h2>
+        <div class="skills">
+            <div class="card">
+                <h3 style="color:${genPrimary};margin-bottom:1rem;">技术栈</h3>
+                <div class="hero-badges">${skillsHtml}</div>
+            </div>
+        </div>
+    </section>
+    
+    <section id="projects" class="section">
+        <h2 class="section-title">项目经历</h2>
+        <div class="projects">${projectsHtml || '<p style="text-align:center;color:${genText};">暂无项目经历</p>'}</div>
+    </section>
+    
+    <section id="contact" class="section">
+        <h2 class="section-title">联系我</h2>
+        <div class="contact-content">
+            <div>
+                ${phone ? `
+                <div class="contact-item">
+                    <div class="contact-icon"><i class="fa-solid fa-phone"></i></div>
+                    <div><h3>电话</h3><p>${phone}</p></div>
+                </div>` : ''}
+                ${email ? `
+                <div class="contact-item">
+                    <div class="contact-icon"><i class="fa-solid fa-envelope"></i></div>
+                    <div><h3>邮箱</h3><p>${email}</p></div>
+                </div>` : ''}
+            </div>
+            <div class="card">
+                <h3 style="color:${genPrimary};margin-bottom:1rem;">发送消息</h3>
+                <form class="contact-form">
+                    <input type="text" placeholder="姓名" class="form-input">
+                    <input type="email" placeholder="邮箱" class="form-input">
+                    <textarea placeholder="消息" class="form-input" style="min-height:100px;"></textarea>
+                    <button type="submit" class="btn btn-primary">发送</button>
+                </form>
+            </div>
+        </div>
+    </section>
+    
+    <footer>
+        <div class="social-links">
+            <a href="#" class="social-link"><i class="fa-brands fa-github"></i></a>
+            <a href="#" class="social-link"><i class="fa-brands fa-linkedin"></i></a>
+            <a href="#" class="social-link"><i class="fa-brands fa-twitter"></i></a>
+        </div>
+        <p>© 2026 ${name}. All rights reserved.</p>
+    </footer>
+</body>
+</html>`;
+            
+            finalHtmlCode = html;
+            document.getElementById('preview-frame').srcdoc = html;
+            switchView('preview');
+            showToast('网站生成成功！');
+        }
+
+        // 复制代码
+        function copyCode() {
+            if (!finalHtmlCode) {
+                showToast('请先生成网站');
+                return;
+            }
+            navigator.clipboard.writeText(finalHtmlCode).then(() => {
+                showToast('代码已复制到剪贴板');
+            }).catch(() => {
+                const el = document.createElement('textarea');
+                el.value = finalHtmlCode;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                showToast('代码已复制到剪贴板');
+            });
+        }
+
+        // 下载文件
+        function downloadFile() {
+            if (!finalHtmlCode) {
+                showToast('请先生成网站');
+                return;
+            }
+            const blob = new Blob([finalHtmlCode], {type: 'text/html'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'portfolio.html';
+            a.click();
+            showToast('文件下载中...');
+        }
+
+        // 主题切换
+        function toggleTheme() {
+            setTheme('light');
+        }
+
+        function setTheme(theme) {
+            const html = document.documentElement;
+            if (theme === '') {
+                html.removeAttribute('data-theme');
+            } else {
+                html.setAttribute('data-theme', theme);
+            }
+            // 高亮当前主题色块
+            document.querySelectorAll('.theme-dot').forEach(btn => {
+                const isActive = btn.dataset.theme === theme || (!theme && btn.dataset.theme === '');
+                btn.querySelector('span').style.borderColor = isActive ? 'var(--accent-color)' : '';
+                btn.querySelector('span').style.transform = isActive ? 'scale(1.2)' : 'scale(1)';
+            });
+            // 保存偏好
+            localStorage.setItem('cybercv-theme', theme || '');
+        }
+
+        // 检查登录状态
+        async function checkAuth() {
+            try {
+                const res = await safeFetch('/api/auth/check');
+                const data = await res.json();
+                
+                const authBtn = document.getElementById('auth-btn');
+                const greeting = document.getElementById('user-greeting');
+                const userName = document.getElementById('user-name');
+                
+                if (data.loggedIn) {
+                    authBtn.innerHTML = '<i class="fa-solid fa-arrow-right-from-bracket mr-1"></i>退出';
+                    authBtn.onclick = logout;
+                    greeting.style.display = 'inline';
+                    userName.textContent = data.user.name;
+                } else {
+                    authBtn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket mr-1"></i>登录';
+                    authBtn.onclick = () => window.location.href = 'login.html';
+                    greeting.style.display = 'none';
+                }
+            } catch (err) {
+                console.error('Auth check failed:', err);
+            }
+        }
+
+        // 退出登录
+        async function logout() {
+            try {
+                await safeFetch('/api/auth/logout', { method: 'POST' });
+                showToast('已退出登录');
+                checkAuth();
+                switchView('upload');
+            } catch (err) {
+                showToast('退出失败', 'error');
+            }
+        }
+
+        // 保存简历数据到云端
+        async function saveResumeData() {
+            const data = {
+                name: document.getElementById('inp-name').value || '',
+                title: document.getElementById('inp-title').value || '',
+                phone: document.getElementById('inp-phone').value || '',
+                email: document.getElementById('inp-email').value || '',
+                bio: document.getElementById('inp-bio').value || '',
+                skills: document.getElementById('inp-skills').value || '',
+                projects: document.getElementById('inp-projects').value || ''
+            };
+            
+            try {
+                await safeFetch('/api/auth/save-data', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            } catch (err) {
+                console.error('Save data failed:', err);
+            }
+        }
+
+        // 加载已保存的简历数据
+        async function loadResumeData() {
+            try {
+                const res = await safeFetch('/api/auth/load-data');
+                const result = await res.json();
+                if (result.data) {
+                    const d = result.data;
+                    if (d.name) document.getElementById('inp-name').value = d.name;
+                    if (d.title) document.getElementById('inp-title').value = d.title;
+                    if (d.phone) document.getElementById('inp-phone').value = d.phone;
+                    if (d.email) document.getElementById('inp-email').value = d.email;
+                    if (d.bio) document.getElementById('inp-bio').value = d.bio;
+                    if (d.skills) document.getElementById('inp-skills').value = d.skills;
+                    if (d.projects) document.getElementById('inp-projects').value = d.projects;
+                }
+            } catch (err) {
+                console.error('Load data failed:', err);
+            }
+        }
+
+        // 初始化
+        window.onload = function() {
+            console.log('CyberCV 加载中...');
+            detectApiEnvironment();
+            loadAvailableProviders();
+            
+            // 恢复主题
+            const savedTheme = localStorage.getItem('cybercv-theme') || '';
+            if (savedTheme) {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            setTheme(savedTheme);
+            
+            // 检查登录状态
+            checkAuth();
+            
+            // 加载之前保存的简历数据
+            loadResumeData();
+            
+            switchView('upload');
+            
+            // 主题已通过 onclick 绑定
+            
+            // 文件选择按钮
+            document.getElementById('select-file-btn').onclick = function() {
+                console.log('点击: 选择文件');
+                document.getElementById('file-input').click();
+            };
+            
+            // 文件输入变化
+            document.getElementById('file-input').onchange = async function(e) {
+                if (!e.target.files.length) return;
+                const file = e.target.files[0];
+                switchView('loading');
+                
+                try {
+                    let text = '';
+                    const ext = file.name.split('.').pop().toLowerCase();
+                    
+                    if (ext === 'txt') {
+                        text = await file.text();
+                    } else if (ext === 'pdf') {
+                        text = await readPdf(file);
+                    } else if (ext === 'docx') {
+                        text = await readDocx(file);
+                    }
+                    
+                    const data = extractResumeData(text);
+                    
+                    document.getElementById('inp-name').value = data.name;
+                    document.getElementById('inp-title').value = data.title;
+                    document.getElementById('inp-phone').value = data.phone;
+                    document.getElementById('inp-email').value = data.email;
+                    document.getElementById('inp-bio').value = data.bio;
+                    document.getElementById('inp-skills').value = data.skills;
+                    document.getElementById('inp-projects').value = data.projects;
+                    
+                    // 自动保存到云端
+                    saveResumeData();
+                    
+                    showToast('文件解析成功');
+                    setTimeout(() => switchView('edit'), 500);
+                } catch (err) {
+                    console.error('解析失败', err);
+                    showToast('解析失败，请重试');
+                    switchView('upload');
+                }
+            };
+
+            // 拖拽上传
+            const dropZone = document.getElementById('drop-zone');
+            dropZone.ondragover = function(e) {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            };
+            dropZone.ondragleave = function() {
+                dropZone.classList.remove('dragover');
+            };
+            dropZone.ondrop = function(e) {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) {
+                    document.getElementById('file-input').files = e.dataTransfer.files;
+                    document.getElementById('file-input').dispatchEvent(new Event('change'));
+                }
+            };
+            
+            // AI 分析按钮
+            document.getElementById('analyze-btn').onclick = function() {
+                console.log('点击: AI分析');
+                startAnalysis();
+            };
+            
+            // 关闭聊天面板
+            document.getElementById('close-chat').onclick = function() {
+                document.getElementById('chat-panel').style.display = 'none';
+                chatSessionId = null;
+            };
+            
+            // 发送聊天消息
+            document.getElementById('chat-send').onclick = sendChatMessage;
+            document.getElementById('chat-input').onkeypress = function(e) {
+                if (e.key === 'Enter') sendChatMessage();
+            };
+            
+            // 引导对话 - 开始按钮
+            document.getElementById('start-chat-mode-btn').onclick = function() {
+                console.log('点击: 开始对话建简历');
+                showGuideChat();
+            };
+            
+            // 引导对话 - 关闭按钮
+            document.getElementById('close-guide').onclick = function() {
+                hideGuideChat();
+            };
+            
+            // 引导对话 - 发送按钮
+            document.getElementById('guide-send').onclick = submitGuideAnswer;
+            document.getElementById('guide-input').onkeypress = function(e) {
+                if (e.key === 'Enter') submitGuideAnswer();
+            };
+            
+            // 重新上传按钮
+            document.getElementById('reset-btn').onclick = function() {
+                console.log('点击: 重新上传');
+                document.getElementById('file-input').value = '';
+                switchView('upload');
+                showToast('已返回上传页面');
+            };
+            
+            // 生成网站按钮
+            document.getElementById('generate-btn').onclick = function() {
+                console.log('点击: 生成网站');
+                generateSite();
+            };
+            
+            // 复制代码按钮
+            document.getElementById('copy-btn').onclick = function() {
+                console.log('点击: 复制代码');
+                copyCode();
+            };
+            
+            // 下载HTML按钮
+            document.getElementById('download-btn').onclick = function() {
+                console.log('点击: 下载HTML');
+                downloadFile();
+            };
+            
+            console.log('✅ CyberCV 初始化完成');
+        };
+    </script>
+</body>
+</html>

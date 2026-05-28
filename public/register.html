@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - CyberCV</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #02050a;
+            --bg-secondary: #050a15;
+            --accent-color: #00f3ff;
+            --accent-pink: #ff00ea;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --border-color: rgba(0, 243, 255, 0.3);
+            --shadow-color: rgba(0, 243, 255, 0.1);
+        }
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Fira Code', monospace;
+            background-image: 
+                linear-gradient(var(--border-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+            background-size: 30px 30px;
+            min-height: 100vh;
+        }
+        .cyber-panel {
+            background: rgba(5, 10, 21, 0.85);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 0 20px var(--shadow-color), inset 0 0 20px rgba(0, 243, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+        .cyber-input {
+            background: rgba(0, 243, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            transition: all 0.3s;
+        }
+        .cyber-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 10px var(--shadow-color);
+            background: rgba(0, 243, 255, 0.1);
+        }
+        .cyber-button {
+            background: rgba(0, 243, 255, 0.1);
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+            text-shadow: 0 0 5px var(--accent-color);
+            transition: all 0.3s;
+        }
+        .cyber-button:hover {
+            background: rgba(0, 243, 255, 0.2);
+            box-shadow: 0 0 15px var(--shadow-color);
+            transform: translateY(-2px);
+        }
+        .toast {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            padding: 1rem 2rem;
+            border-radius: 4px;
+            font-weight: bold;
+            opacity: 0;
+            transform: translateX(20px);
+            transition: all 0.3s;
+            z-index: 9999;
+        }
+        .toast.show { opacity: 1; transform: translateX(0); }
+        .toast.success { background: rgba(0,255,102,0.15); border: 1px solid #00ff66; color: #00ff66; }
+        .toast.error { background: rgba(255,0,0,0.15); border: 1px solid #ff0044; color: #ff0044; }
+        .scan-line {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
+            animation: scan 3s linear infinite;
+            z-index: 9998; pointer-events: none;
+        }
+        @keyframes scan { 0% { top: -2px; } 100% { top: 100%; } }
+    </style>
+</head>
+<body>
+    <div class="scan-line"></div>
+    
+    <div class="min-h-screen flex items-center justify-center p-4">
+        <div class="cyber-panel rounded-lg p-8 w-full max-w-md">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold mb-2" style="color: var(--accent-color); text-shadow: 0 0 15px var(--accent-color);">
+                    <i class="fa-solid fa-user-plus mr-2"></i>CyberCV
+                </h1>
+                <p style="color: var(--text-secondary);">创建您的账号</p>
+            </div>
+
+            <form id="register-form" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-user mr-2"></i>姓名
+                    </label>
+                    <input type="text" id="reg-name" class="cyber-input w-full px-4 py-3 rounded" placeholder="您的姓名" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-envelope mr-2"></i>邮箱
+                    </label>
+                    <input type="email" id="reg-email" class="cyber-input w-full px-4 py-3 rounded" placeholder="your@email.com" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2" style="color: var(--accent-pink);">
+                        <i class="fa-solid fa-lock mr-2"></i>密码
+                    </label>
+                    <input type="password" id="reg-password" class="cyber-input w-full px-4 py-3 rounded" placeholder="至少6位密码" required minlength="6">
+                </div>
+                <button type="submit" class="cyber-button w-full py-3 rounded font-bold text-lg">
+                    <i class="fa-solid fa-rocket mr-2"></i>注册
+                </button>
+            </form>
+
+            <div class="text-center mt-6" style="color: var(--text-secondary);">
+                已有账号？
+                <a href="login.html" style="color: var(--accent-color);" class="hover:underline">立即登录</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const API_BASE = '/api';
+
+        function showToast(msg, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast ' + type;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        document.getElementById('register-form').onsubmit = async function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
+            
+            try {
+                const res = await fetch(API_BASE + '/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast('注册成功！正在跳转...', 'success');
+                    setTimeout(() => window.location.href = 'index.html', 1000);
+                } else {
+                    showToast(data.error || '注册失败', 'error');
+                }
+            } catch (err) {
+                showToast('网络错误，请检查服务器是否启动', 'error');
+            }
+        };
+
+        // 检查是否已登录
+        fetch(API_BASE + '/auth/check')
+            .then(r => r.json())
+            .then(data => {
+                if (data.loggedIn) {
+                    window.location.href = 'index.html';
+                }
+            });
+    </script>
+</body>
+</html>

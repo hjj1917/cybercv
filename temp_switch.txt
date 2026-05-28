@@ -1,0 +1,10 @@
+        function switchView(viewName) {
+            if (sections) {
+                Object.values(sections).forEach(function(el) {
+                    if (el) el.style.display = 'none';
+                });
+                if (sections[viewName]) {
+                    sections[viewName].style.display = 'flex';
+                }
+            }
+        }

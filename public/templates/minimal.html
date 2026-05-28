@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__NAME__ - __TITLE__</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter','PingFang SC',sans-serif;background:#f5f0eb;color:#2c2416;min-height:100vh;line-height:1.7}
+.wrap{max-width:680px;margin:0 auto;padding:60px 28px}
+.header{padding:0 0 40px;border-bottom:1px solid rgba(44,36,22,0.08);margin-bottom:40px}
+.name{font-size:2.8rem;font-weight:700;color:#2c2416;letter-spacing:-.03em;margin-bottom:4px}
+.role{font-size:1.1rem;color:#8a7e6b;font-weight:400}
+.meta{display:flex;gap:20px;flex-wrap:wrap;margin-top:16px;font-size:.86rem;color:#8a7e6b}
+.section{margin-bottom:36px}
+.section-title{font-size:.72rem;font-weight:600;color:__COLOR1__;text-transform:uppercase;letter-spacing:.2em;margin-bottom:16px}
+.bio{font-size:.94rem;color:#3d3528;line-height:1.9;opacity:.85}
+.skills{display:flex;flex-wrap:wrap;gap:8px}
+.tag{padding:5px 14px;border-radius:8px;font-size:.83rem;font-weight:500;background:__BADGE_BG__;color:__COLOR1__;border:1px solid __BADGE_BORDER__}
+.proj{padding:16px 0;border-bottom:1px solid rgba(44,36,22,0.06)}
+.proj:last-child{border-bottom:none}
+.proj-name{font-size:.97rem;font-weight:600;color:#2c2416;margin-bottom:4px}
+.proj-desc{font-size:.88rem;color:#7a6e5c;line-height:1.75}
+.edu{font-size:.9rem;color:#6b5f50;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header"><div class="name">__NAME__</div><div class="role">__TITLE__</div><div class="meta"><span>__PHONE__</span><span>__EMAIL__</span><span>__EDU__</span></div></div>
+  <div class="section"><div class="section-title">About Me</div><div class="bio">__BIO__</div></div>
+  <div class="section"><div class="section-title">Skills</div><div class="skills">__SKILLS__</div></div>
+  <div class="section"><div class="section-title">Projects</div>__PROJECTS__</div>
+  <div class="section"><div class="section-title">Education</div><div class="edu">__EDU__</div></div>
+</div>
+</body>
+</html>

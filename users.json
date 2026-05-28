@@ -1,0 +1,20 @@
+{
+  "users": [
+    {
+      "id": "1779808831858",
+      "email": "15079967085@163.com",
+      "password": "249f7cb3d3c1a6ae53d223ae5f999ac7033f5de31561bd0336bba1763430a0b3",
+      "name": "佳骏",
+      "createdAt": "2026-05-26T15:20:31.858Z",
+      "resumeData": {
+        "name": "佳骏",
+        "title": "Engineer",
+        "phone": "15079967085",
+        "email": "15079967085@163.com",
+        "bio": "中国地质大学（武汉）自动化专业大一学生，对 AI 技术有浓厚兴趣，具备独立开发 AI 项目的经验。熟练使用 Claude、Gemini、豆包等大语言模型辅助开发与内容创作，具备扎实的 Prompt Engineering 基础。正在推进 Trae 校园大使活动，致力于让更多同学体验到 AI 工具的实际价值。",
+        "skills": "Python, C++, HTML, CSS",
+        "projects": "智能个人主页生成器  |  独立开发  |  2025.04 - 至今\n\n设计并开发基于大语言模型的个人网页自动生成工具，支持上传 PDF/Word 简历，自动提取关键信息并生成响应式个人主页\n\n设计 Prompt Engineering 方案，将非结构化简历文本转化为结构化网页数据\n\n规划「输入自然语言描述 → AI 生成简历 → 生成网页」全链路工作流，降低个人主页搭建门槛\n\n技术栈：Python / NLP / HTML+CSS / 大语言模型 API\n\nTrae on Campus 校园活动  |  Trae 校园大使  |  2025.03 - 至今\n\n申请并获得 Trae 校园大使资格，策划「Trae on Campus」校园 AI 工具推广活动\n\n活动定位：帮助同学用 10 分钟把简历/信息变成好看的个人网页，现场演示 + 动手体验\n\n负责活动方案设计、审批申请、班主任沟通等全流程策划\n\n浪尖儿 AI 社区  |  社区成员  |  2024.08 - 至今\n\n准大一期间加入浪尖儿社区，持续参与 AI 相关学习与活动\n\n从「AI 是什么」到「用 AI 做东西」，完成了 AI 入门到实战的转变\n\nAI 能力\n\n大语言模型使用经验\n\nClaude（通过 Trae Solo 平台）：代码开发、方案设计和内容创作\n\nGemini：资料检索、论文翻译和知识点学习\n\n豆包：日常 AI 辅助任务、写作辅助\n\nWorkBuddy 等 AI 集成工具：项目开发\n\nPrompt Engineering\n\n能够通过精准提示词引导 AI 输出高质量结果\n\n在项目开发中实践结构化 Prompt 设计，将非结构化文本转化为结构化数据"
+      }
+    }
+  ]
+}
